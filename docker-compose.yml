@@ -1,0 +1,17 @@
+services:
+  neighbor-bot:
+    build: .
+    env_file:
+      - .env
+    environment:
+      # Храним БД на volume, чтобы данные сохранялись при перезапусках/пересборках.
+      DB_PATH: /app/data/neighbors.db
+    volumes:
+      - neighbor_data:/app/data
+      # Монтируем .env внутрь контейнера, чтобы python-dotenv мог прочитать BOT_TOKEN/ADMIN_TELEGRAM_ID.
+      - .env:/app/.env:ro
+    restart: unless-stopped
+
+volumes:
+  neighbor_data:
+
