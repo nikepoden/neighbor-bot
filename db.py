@@ -1,0 +1,151 @@
+import re
+from typing import Any, Dict, List
+
+import aiosqlite
+
+
+def normalize_car_input(value: str) -> str:
+    """Нормализует номер машины для поиска: убирает пробелы/все пробельные символы и приводит к нижнему регистру."""
+    # Удаляем все пробельные символы (пробелы, табы, переносы строк) и приводим к lower.
+    compact = re.sub(r"\s+", "", value or "")
+    return compact.strip().lower()
+
+
+def normalize_apartment_input(value: str) -> str:
+    """Нормализует номер квартиры для поиска: trim и приведение к нижнему регистру."""
+    return (value or "").strip().lower()
+
+
+def _car_number_sql_normalized_expr(column_name: str = "car_number") -> str:
+    """Формирует SQL-выражение для нормализации stored-номера авто (lower + удаление пробелов/переводов)."""
+    # SQLite позволяет вкладывать REPLACE. Убираем ' ', табы и переводы строк.
+    # На практике этого достаточно, чтобы сравнение с normalize_car_input работало корректно.
+    return (
+        f"lower("
+        f"replace("
+        f"replace("
+        f"replace("
+        f"{column_name}, ' ', ''"
+        f"), char(9), '')"
+        f"), char(10), '')"
+        f"), char(13), '')"
+        f")"
+    )
+
+
+class Database:
+    """Асинхронный слой доступа к SQLite для бота."""
+
+    def __init__(self, db_path: str) -> None:
+        """Инициализирует объект базы данных."""
+        self.db_path = db_path
+
+    async def ensure_schema(self) -> None:
+        """Создаёт таблицы, если они ещё не существуют."""
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS neighbors (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    fio TEXT NOT NULL,
+                    phone TEXT,
+                    car_number TEXT NOT NULL,
+                    apartment TEXT NOT NULL,
+                    floor TEXT,
+                    entrance TEXT
+                );
+                """
+            )
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS allowed_users (
+                    telegram_id INTEGER PRIMARY KEY
+                );
+                """
+            )
+            await db.commit()
+
+    async def is_user_allowed(self, telegram_id: int) -> bool:
+        """Проверяет, есть ли пользователь в белом списке."""
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                "SELECT 1 FROM allowed_users WHERE telegram_id = ? LIMIT 1;",
+                (telegram_id,),
+            ) as cursor:
+                row = await cursor.fetchone()
+                return row is not None
+
+    async def add_allowed_user(self, telegram_id: int) -> None:
+        """Добавляет пользователя в белый список (если его там ещё нет)."""
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "INSERT OR IGNORE INTO allowed_users (telegram_id) VALUES (?);",
+                (telegram_id,),
+            )
+            await db.commit()
+
+    async def add_neighbor_if_empty_test_data(
+        self,
+        *,
+        fio: str,
+        phone: str,
+        car_number: str,
+        apartment: str,
+        floor: str,
+        entrance: str,
+    ) -> bool:
+        """Добавляет одну тестовую запись, если в базе ещё нет записей в `neighbors`."""
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute("SELECT COUNT(1) FROM neighbors;") as cursor:
+                row = await cursor.fetchone()
+                count = int(row[0]) if row else 0
+
+            if count > 0:
+                return False
+
+            await db.execute(
+                """
+                INSERT INTO neighbors (fio, phone, car_number, apartment, floor, entrance)
+                VALUES (?, ?, ?, ?, ?, ?);
+                """,
+                (fio, phone, car_number, apartment, floor, entrance),
+            )
+            await db.commit()
+            return True
+
+    async def find_neighbors_by_car_number(self, car_number_input: str) -> List[Dict[str, Any]]:
+        """Ищет жильцов по номеру машины (с учетом регистра и пробелов)."""
+        normalized = normalize_car_input(car_number_input)
+        if not normalized:
+            return []
+
+        car_expr = _car_number_sql_normalized_expr("car_number")
+
+        sql = f"""
+            SELECT id, fio, phone, car_number, apartment, floor, entrance
+            FROM neighbors
+            WHERE {car_expr} = ?
+        """
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql, (normalized,)) as cursor:
+                rows = await cursor.fetchall()
+                return [dict(r) for r in rows]
+
+    async def find_neighbors_by_apartment(self, apartment_input: str) -> List[Dict[str, Any]]:
+        """Ищет жильцов по номеру квартиры (с учетом пробелов/регистра)."""
+        normalized = normalize_apartment_input(apartment_input)
+        if not normalized:
+            return []
+
+        sql = """
+            SELECT id, fio, phone, car_number, apartment, floor, entrance
+            FROM neighbors
+            WHERE lower(trim(apartment)) = ?
+        """
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql, (normalized,)) as cursor:
+                rows = await cursor.fetchall()
+                return [dict(r) for r in rows]
+
