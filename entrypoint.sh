@@ -2,8 +2,8 @@
 set -e
 
 # Создаём схему и тестовую запись (если база пустая).
-python init_db.py
+python -m src.init_db
 
 # Запускаем бота.
-exec python bot.py
+exec python -m src.bot
 
