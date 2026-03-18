@@ -17,6 +17,8 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DB_PATH = os.getenv("DB_PATH", "neighbors.db")
+ADMIN_TELEGRAM_ID_RAW = os.getenv("ADMIN_TELEGRAM_ID")
+ADMIN_TELEGRAM_ID = int(ADMIN_TELEGRAM_ID_RAW) if ADMIN_TELEGRAM_ID_RAW else 0
 
 if not BOT_TOKEN:
     raise RuntimeError("Не задан BOT_TOKEN в переменных окружения или .env файле.")
@@ -78,6 +80,11 @@ async def ensure_user_allowed(message: Message) -> bool:
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return False
     return True
+
+
+def is_admin(message: Message) -> bool:
+    """Проверяет, что команда пришла от администратора."""
+    return bool(ADMIN_TELEGRAM_ID) and message.from_user.id == ADMIN_TELEGRAM_ID
 
 
 def parse_command_arg(text: str) -> str:
@@ -231,6 +238,80 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
     """Отменяет регистрацию, если пользователь был в диалоге."""
     await state.clear()
     await message.answer("Диалог регистрации отменён.")
+
+
+@router.message(Command("pending"))
+async def cmd_pending(message: Message) -> None:
+    """Показывает список заявок на регистрацию (только админ)."""
+    if not is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    items = await db.list_pending_registrations(limit=50)
+    if not items:
+        await message.answer("Заявок на регистрацию нет.")
+        return
+
+    lines = []
+    for it in items:
+        lines.append(
+            "\n".join(
+                [
+                    f"telegram_id: {it.get('telegram_id')}",
+                    f"ФИО: {it.get('fio')}",
+                    f"Телефон: {it.get('phone')}",
+                    f"Авто: {it.get('car_number')}",
+                    f"Квартира: {it.get('apartment')}, этаж: {it.get('floor')}, подъезд: {it.get('entrance')}",
+                    f"создано: {it.get('created_at')}",
+                ]
+            )
+        )
+
+    await message.answer("Заявки:\n\n" + "\n\n".join(lines))
+
+
+@router.message(Command("approve"))
+async def cmd_approve(message: Message) -> None:
+    """Одобряет заявку: добавляет user в `allowed_users` и удаляет заявку (только админ)."""
+    if not is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    arg = parse_command_arg(message.text or "")
+    if not arg or not arg.isdigit():
+        await message.answer("Использование: /approve <telegram_id>")
+        return
+
+    telegram_id = int(arg)
+    ok = await db.approve_pending_registration(telegram_id)
+    logger.info("ADMIN_APPROVE admin_id=%s target_id=%s ok=%s", message.from_user.id, telegram_id, ok)
+
+    if ok:
+        await message.answer(f"Пользователь {telegram_id} одобрен. Доступ предоставлен.")
+    else:
+        await message.answer(f"Заявка {telegram_id} не найдена (или уже одобрена).")
+
+
+@router.message(Command("reject"))
+async def cmd_reject(message: Message) -> None:
+    """Отклоняет заявку: удаляет запись из `pending_registrations` (только админ)."""
+    if not is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    arg = parse_command_arg(message.text or "")
+    if not arg or not arg.isdigit():
+        await message.answer("Использование: /reject <telegram_id>")
+        return
+
+    telegram_id = int(arg)
+    ok = await db.delete_pending_registration(telegram_id)
+    logger.info("ADMIN_REJECT admin_id=%s target_id=%s ok=%s", message.from_user.id, telegram_id, ok)
+
+    if ok:
+        await message.answer(f"Заявка {telegram_id} удалена.")
+    else:
+        await message.answer(f"Заявка {telegram_id} не найдена.")
 
 
 @router.message(Command("car"))
