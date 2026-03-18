@@ -4,6 +4,9 @@ from typing import List
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 from dotenv import load_dotenv
 
@@ -26,6 +29,17 @@ logger = logging.getLogger("neighbor-bot")
 
 router = Router()
 db = Database(DB_PATH)
+
+
+class RegisterStates(StatesGroup):
+    """Состояния диалога регистрации нового пользователя."""
+
+    fio = State()
+    phone = State()
+    car_number = State()
+    apartment = State()
+    floor = State()
+    entrance = State()
 
 
 def format_neighbors_list(neighbors: List[dict]) -> str:
@@ -80,7 +94,11 @@ def parse_command_arg(text: str) -> str:
 @router.message(Command("start"))
 async def cmd_start(message: Message) -> None:
     """Отвечает на команду `/start` с инструкцией по использованию."""
-    if not await ensure_user_allowed(message):
+    allowed = await db.is_user_allowed(message.from_user.id)
+    if not allowed:
+        # Требование: строго выводим указанную фразу.
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        await message.answer("Хотите зарегистрироваться? Введите /register")
         return
 
     await message.answer(
@@ -90,6 +108,129 @@ async def cmd_start(message: Message) -> None:
         "/apt <номер квартиры>\n\n"
         "Также можно отправить просто текстом номер (бот попробует угадать)."
     )
+
+
+@router.message(Command("register"))
+async def cmd_register(message: Message, state: FSMContext) -> None:
+    """Запускает регистрацию нового пользователя (если его нет в allowed_users)."""
+    allowed = await db.is_user_allowed(message.from_user.id)
+    if allowed:
+        await message.answer("Вы уже зарегистрированы и имеете доступ.")
+        return
+
+    await state.clear()
+    await state.set_state(RegisterStates.fio)
+    logger.info(
+        "REG_REQUEST user_id=%s username=%s chat_id=%s",
+        message.from_user.id,
+        message.from_user.username,
+        message.chat.id,
+    )
+    await message.answer("Введите ваше ФИО:")
+
+
+@router.message(RegisterStates.fio)
+async def reg_fio(message: Message, state: FSMContext) -> None:
+    """Сохраняет ФИО в состояние регистрации."""
+    fio = (message.text or "").strip()
+    if not fio:
+        await message.answer("ФИО не может быть пустым. Введите ФИО:")
+        return
+    await state.update_data(fio=fio)
+    await state.set_state(RegisterStates.phone)
+    await message.answer("Введите телефон:")
+
+
+@router.message(RegisterStates.phone)
+async def reg_phone(message: Message, state: FSMContext) -> None:
+    """Сохраняет телефон в состояние регистрации."""
+    phone = (message.text or "").strip()
+    if not phone:
+        await message.answer("Телефон не может быть пустым. Введите телефон:")
+        return
+    await state.update_data(phone=phone)
+    await state.set_state(RegisterStates.car_number)
+    await message.answer("Введите номер автомобиля:")
+
+
+@router.message(RegisterStates.car_number)
+async def reg_car_number(message: Message, state: FSMContext) -> None:
+    """Сохраняет номер автомобиля в состояние регистрации."""
+    car_number = (message.text or "").strip()
+    if not car_number:
+        await message.answer("Номер авто не может быть пустым. Введите номер автомобиля:")
+        return
+    await state.update_data(car_number=car_number)
+    await state.set_state(RegisterStates.apartment)
+    await message.answer("Введите номер квартиры:")
+
+
+@router.message(RegisterStates.apartment)
+async def reg_apartment(message: Message, state: FSMContext) -> None:
+    """Сохраняет номер квартиры в состояние регистрации."""
+    apartment = (message.text or "").strip()
+    if not apartment:
+        await message.answer("Номер квартиры не может быть пустым. Введите номер квартиры:")
+        return
+    await state.update_data(apartment=apartment)
+    await state.set_state(RegisterStates.floor)
+    await message.answer("Введите этаж (или отправьте 'пропустить'):")
+
+
+def _is_skip_value(text: str) -> bool:
+    """Определяет, является ли значение командой пропуска."""
+    v = (text or "").strip().lower()
+    return v in {"пропустить", "skip", "/skip"}
+
+
+@router.message(RegisterStates.floor)
+async def reg_floor(message: Message, state: FSMContext) -> None:
+    """Сохраняет этаж в состояние регистрации (или NULL, если пропущено)."""
+    text = message.text or ""
+    floor = None if _is_skip_value(text) else text.strip()
+    await state.update_data(floor=floor)
+    await state.set_state(RegisterStates.entrance)
+    await message.answer("Введите подъезд (или отправьте 'пропустить'):")
+
+
+@router.message(RegisterStates.entrance)
+async def reg_entrance(message: Message, state: FSMContext) -> None:
+    """Завершает регистрацию: сохраняет заявку в SQLite."""
+    text = message.text or ""
+    entrance = None if _is_skip_value(text) else text.strip()
+
+    data = await state.get_data()
+    telegram_id = message.from_user.id
+
+    await db.upsert_pending_registration(
+        telegram_id=telegram_id,
+        fio=data.get("fio"),
+        phone=data.get("phone"),
+        car_number=data.get("car_number"),
+        apartment=data.get("apartment"),
+        floor=data.get("floor"),
+        entrance=entrance,
+    )
+
+    await state.clear()
+
+    logger.info(
+        "REG_SUBMIT user_id=%s car=%s apt=%s",
+        telegram_id,
+        normalize_car_input(data.get("car_number", "")),
+        normalize_apartment_input(data.get("apartment", "")),
+    )
+
+    await message.answer(
+        "Спасибо! Ваша заявка принята. Администратор добавит вас в белый список."
+    )
+
+
+@router.message(Command("cancel"))
+async def cmd_cancel(message: Message, state: FSMContext) -> None:
+    """Отменяет регистрацию, если пользователь был в диалоге."""
+    await state.clear()
+    await message.answer("Диалог регистрации отменён.")
 
 
 @router.message(Command("car"))
@@ -180,7 +321,7 @@ async def main() -> None:
     """Точка входа: подготавливает схему БД и запускает polling."""
     await db.ensure_schema()
     bot = Bot(token=BOT_TOKEN)
-    dp = Dispatcher()
+    dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
     await dp.start_polling(bot)
 
