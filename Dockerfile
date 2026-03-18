@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Запускаем инициализацию БД при старте контейнера.
-ENTRYPOINT ["sh", "/app/entrypoint.sh"]
+# Запускаем инициализацию БД и бота при старте контейнера.
+# Важно: запускаем напрямую (без entrypoint.sh), чтобы избежать проблем с переводами строк.
+ENTRYPOINT ["sh", "-c", "python -m src.init_db; exec python -m src.bot"]
 
