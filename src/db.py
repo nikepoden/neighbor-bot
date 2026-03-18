@@ -18,18 +18,14 @@ def normalize_apartment_input(value: str) -> str:
 
 def _car_number_sql_normalized_expr(column_name: str = "car_number") -> str:
     """Формирует SQL-выражение для нормализации stored-номера авто (lower + удаление пробелов/переводов)."""
-    # SQLite позволяет вкладывать REPLACE. Убираем ' ', табы и переводы строк.
-    # На практике этого достаточно, чтобы сравнение с normalize_car_input работало корректно.
+    # SQLite позволяет вкладывать REPLACE.
+    # Нормализация в Python: lower + удаление любых whitespace символов.
+    # Здесь убираем минимум самые частые разделители: пробел, таб, LF, CR.
     return (
-        f"lower("
-        f"replace("
-        f"replace("
-        f"replace("
-        f"{column_name}, ' ', ''"
-        f"), char(9), '')"
-        f"), char(10), '')"
-        f"), char(13), '')"
-        f")"
+        "lower("
+        f"replace(replace(replace(replace({column_name}, ' ', ''), char(9), ''), "
+        "char(10), ''), char(13), '')"
+        ")"
     )
 
 
@@ -114,21 +110,36 @@ class Database:
             return True
 
     async def find_neighbors_by_car_number(self, car_number_input: str) -> List[Dict[str, Any]]:
-        """Ищет жильцов по номеру машины (с учетом регистра и пробелов)."""
+        """Ищет жильцов по номеру машины (с учетом регистра/пробелов) и по части номера."""
         normalized = normalize_car_input(car_number_input)
         if not normalized:
             return []
 
         car_expr = _car_number_sql_normalized_expr("car_number")
 
-        sql = f"""
-            SELECT id, fio, phone, car_number, apartment, floor, entrance
-            FROM neighbors
-            WHERE {car_expr} = ?
-        """
+        # Чтобы снизить риск “слишком широких” запросов, для partial-search
+        # используем только достаточно длинный ввод.
+        min_partial_len = 3
+
+        if len(normalized) < min_partial_len:
+            sql = f"""
+                SELECT id, fio, phone, car_number, apartment, floor, entrance
+                FROM neighbors
+                WHERE {car_expr} = ?
+            """
+            params = (normalized,)
+        else:
+            sql = f"""
+                SELECT id, fio, phone, car_number, apartment, floor, entrance
+                FROM neighbors
+                WHERE {car_expr} = ?
+                   OR {car_expr} LIKE '%' || ? || '%'
+            """
+            params = (normalized, normalized)
+
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
-            async with db.execute(sql, (normalized,)) as cursor:
+            async with db.execute(sql, params) as cursor:
                 rows = await cursor.fetchall()
                 return [dict(r) for r in rows]
 
