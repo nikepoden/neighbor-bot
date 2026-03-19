@@ -7,7 +7,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from dotenv import load_dotenv
 
 from .db import Database, normalize_apartment_input, normalize_car_input
@@ -85,6 +85,49 @@ async def ensure_user_allowed(message: Message) -> bool:
 def is_admin(message: Message) -> bool:
     """Проверяет, что команда пришла от администратора."""
     return bool(ADMIN_TELEGRAM_ID) and message.from_user.id == ADMIN_TELEGRAM_ID
+
+
+def is_admin_user_id(user_id: int) -> bool:
+    """Проверяет Telegram ID на принадлежность к администратору."""
+    return bool(ADMIN_TELEGRAM_ID) and user_id == ADMIN_TELEGRAM_ID
+
+
+def format_pending_item(it: dict) -> str:
+    """Форматирует заявку для показа администратору."""
+    return (
+        "Заявка на доступ:\n"
+        f"telegram_id: {it.get('telegram_id')}\n"
+        f"ФИО: {it.get('fio')}\n"
+        f"Телефон: {it.get('phone')}\n"
+        f"Авто: {it.get('car_number')}\n"
+        f"Квартира: {it.get('apartment')}, этаж: {it.get('floor')}\n"
+        f"Подъезд: {it.get('entrance')}\n"
+        f"создано: {it.get('created_at')}"
+    )
+
+
+async def send_next_pending(message: Message) -> None:
+    """Показывает первую по очереди заявку с кнопками администратору."""
+    item = await db.get_next_pending_registration()
+    if not item:
+        await message.answer("Заявок на регистрацию нет.")
+        return
+
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Принять",
+                    callback_data=f"reg_approve:{item['telegram_id']}",
+                ),
+                InlineKeyboardButton(
+                    text="Отклонить",
+                    callback_data=f"reg_reject:{item['telegram_id']}",
+                ),
+            ]
+        ]
+    )
+    await message.answer(format_pending_item(item), reply_markup=keyboard)
 
 
 def parse_command_arg(text: str) -> str:
@@ -242,32 +285,57 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
 
 @router.message(Command("pending"))
 async def cmd_pending(message: Message) -> None:
-    """Показывает список заявок на регистрацию (только админ)."""
+    """Показывает первую по очереди заявку на регистрацию (только админ)."""
     if not is_admin(message):
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
+    await send_next_pending(message)
 
-    items = await db.list_pending_registrations(limit=50)
-    if not items:
-        await message.answer("Заявок на регистрацию нет.")
+
+@router.callback_query(F.data.startswith("reg_approve:"))
+async def cb_reg_approve(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Принять' на заявке."""
+    user_id = callback.from_user.id
+    if not is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
         return
 
-    lines = []
-    for it in items:
-        lines.append(
-            "\n".join(
-                [
-                    f"telegram_id: {it.get('telegram_id')}",
-                    f"ФИО: {it.get('fio')}",
-                    f"Телефон: {it.get('phone')}",
-                    f"Авто: {it.get('car_number')}",
-                    f"Квартира: {it.get('apartment')}, этаж: {it.get('floor')}, подъезд: {it.get('entrance')}",
-                    f"создано: {it.get('created_at')}",
-                ]
-            )
-        )
+    telegram_id_raw = (callback.data or "").split(":", 1)[1]
+    telegram_id = int(telegram_id_raw)
 
-    await message.answer("Заявки:\n\n" + "\n\n".join(lines))
+    ok = await db.approve_pending_registration(telegram_id)
+    logger.info("ADMIN_APPROVE admin_id=%s target_id=%s ok=%s", user_id, telegram_id, ok)
+
+    await callback.answer("Готово")
+    if ok:
+        await callback.message.answer(f"Пользователь {telegram_id} одобрен. Доступ предоставлен.")
+    else:
+        await callback.message.answer(f"Заявка {telegram_id} не найдена (или уже одобрена).")
+
+    await send_next_pending(callback.message)
+
+
+@router.callback_query(F.data.startswith("reg_reject:"))
+async def cb_reg_reject(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Отклонить' на заявке."""
+    user_id = callback.from_user.id
+    if not is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    telegram_id_raw = (callback.data or "").split(":", 1)[1]
+    telegram_id = int(telegram_id_raw)
+
+    ok = await db.delete_pending_registration(telegram_id)
+    logger.info("ADMIN_REJECT admin_id=%s target_id=%s ok=%s", user_id, telegram_id, ok)
+
+    await callback.answer("Готово")
+    if ok:
+        await callback.message.answer(f"Заявка {telegram_id} удалена.")
+    else:
+        await callback.message.answer(f"Заявка {telegram_id} не найдена.")
+
+    await send_next_pending(callback.message)
 
 
 @router.message(Command("approve"))

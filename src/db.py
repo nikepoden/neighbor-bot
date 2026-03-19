@@ -237,6 +237,22 @@ class Database:
                 rows = await cursor.fetchall()
                 return [dict(r) for r in rows]
 
+    async def get_next_pending_registration(self) -> Optional[Dict[str, Any]]:
+        """Возвращает первую по очереди заявку (самую старую), или `None`, если заявок нет."""
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                """
+                SELECT
+                    telegram_id, fio, phone, car_number, apartment, floor, entrance, created_at
+                FROM pending_registrations
+                ORDER BY created_at ASC
+                LIMIT 1;
+                """
+            ) as cursor:
+                row = await cursor.fetchone()
+                return dict(row) if row is not None else None
+
     async def delete_pending_registration(self, telegram_id: int) -> bool:
         """Удаляет заявку из `pending_registrations`. Возвращает True, если что-то удалено."""
         async with aiosqlite.connect(self.db_path) as db:
