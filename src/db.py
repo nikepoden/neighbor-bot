@@ -44,6 +44,7 @@ class Database:
                 CREATE TABLE IF NOT EXISTS neighbors (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     fio TEXT NOT NULL,
+                    fio_normalized TEXT NOT NULL,
                     phone TEXT,
                     car_number TEXT NOT NULL,
                     apartment TEXT NOT NULL,
@@ -64,6 +65,7 @@ class Database:
                 CREATE TABLE IF NOT EXISTS pending_registrations (
                     telegram_id INTEGER PRIMARY KEY,
                     fio TEXT,
+                    fio_normalized TEXT,
                     phone TEXT,
                     car_number TEXT,
                     apartment TEXT,
@@ -113,12 +115,15 @@ class Database:
             if count > 0:
                 return False
 
+            # Нормализуем ФИО для поиска
+            fio_normalized = fio.strip().lower()
+            
             await db.execute(
                 """
-                INSERT INTO neighbors (fio, phone, car_number, apartment, floor, entrance)
-                VALUES (?, ?, ?, ?, ?, ?);
+                INSERT INTO neighbors (fio, fio_normalized, phone, car_number, apartment, floor, entrance)
+                VALUES (?, ?, ?, ?, ?, ?, ?);
                 """,
-                (fio, phone, car_number, apartment, floor, entrance),
+                (fio, fio_normalized, phone, car_number, apartment, floor, entrance),
             )
             await db.commit()
             return True
@@ -141,15 +146,19 @@ class Database:
             v = value.strip()
             return v if v else None
 
+        # Нормализуем ФИО для поиска
+        fio_normalized = fio.strip().lower() if fio else None
+
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute(
                 """
                 INSERT INTO pending_registrations
-                    (telegram_id, fio, phone, car_number, apartment, floor, entrance)
+                    (telegram_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance)
                 VALUES
-                    (?, ?, ?, ?, ?, ?, ?)
+                    (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(telegram_id) DO UPDATE SET
                     fio=excluded.fio,
+                    fio_normalized=excluded.fio_normalized,
                     phone=excluded.phone,
                     car_number=excluded.car_number,
                     apartment=excluded.apartment,
@@ -160,6 +169,7 @@ class Database:
                 (
                     telegram_id,
                     empty_to_none(fio),
+                    fio_normalized,
                     empty_to_none(phone),
                     empty_to_none(car_number),
                     empty_to_none(apartment),
@@ -220,6 +230,43 @@ class Database:
                 rows = await cursor.fetchall()
                 return [dict(r) for r in rows]
 
+    async def find_neighbors_by_fio(self, fio_input: str) -> List[Dict[str, Any]]:
+        """Ищет жильцов по ФИО (частичное совпадение, регистронезависимо)."""
+        if not fio_input:
+            return []
+
+        # Нормализуем ввод: удаляем лишние пробелы и приводим к нижнему регистру
+        normalized_fio = fio_input.strip().lower()
+        
+        # Ищем по нормализованному ФИО
+        sql = """
+            SELECT id, fio, phone, car_number, apartment, floor, entrance
+            FROM neighbors
+            WHERE instr(fio_normalized, ?) > 0
+        """
+        
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql, (normalized_fio,)) as cursor:
+                rows = await cursor.fetchall()
+                return [dict(r) for r in rows]
+
+    async def get_all_neighbors(self) -> List[Dict[str, Any]]:
+        """Возвращает всех пользователей из таблицы neighbors для отладки."""
+        import logging
+        logger = logging.getLogger("neighbor-bot")
+        
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT id, fio, fio_normalized, phone, car_number, apartment, floor, entrance FROM neighbors;"
+            ) as cursor:
+                rows = await cursor.fetchall()
+                # Логируем всех пользователей для отладки
+                for i, row in enumerate(rows):
+                    logger.info(f"DEBUG_USER id={row['id']} fio='{row['fio']}' fio_normalized='{row['fio_normalized']}'")
+                return [dict(r) for r in rows]
+
     async def list_pending_registrations(self, limit: int = 20) -> List[Dict[str, Any]]:
         """Возвращает список ожидающих регистрации заявок (для админа)."""
         async with aiosqlite.connect(self.db_path) as db:
@@ -263,6 +310,46 @@ class Database:
             await db.commit()
             # cursor.rowcount может быть None для некоторых реализаций, поэтому перестрахуемся.
             return (cursor.rowcount or 0) > 0
+
+    async def delete_neighbor_by_id(self, neighbor_id: int) -> bool:
+        """Удаляет пользователя из таблицы neighbors по ID. Возвращает True, если что-то удалено."""
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                "DELETE FROM neighbors WHERE id = ?;",
+                (neighbor_id,),
+            )
+            await db.commit()
+            return (cursor.rowcount or 0) > 0
+
+    async def block_user_by_id(self, neighbor_id: int) -> bool:
+        """Блокирует пользователя, добавляя его telegram_id в таблицу blocked_users. Возвращает True, если пользователь найден."""
+        # Сначала получаем telegram_id по neighbor_id
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                "SELECT telegram_id FROM pending_registrations WHERE id = ?;",
+                (neighbor_id,),
+            ) as cursor:
+                row = await cursor.fetchone()
+                if not row:
+                    return False
+                telegram_id = row[0]
+
+            # Создаем таблицу blocked_users, если её нет
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS blocked_users (
+                    telegram_id INTEGER PRIMARY KEY
+                );
+                """
+            )
+            
+            # Добавляем в blocked_users
+            await db.execute(
+                "INSERT OR IGNORE INTO blocked_users (telegram_id) VALUES (?);",
+                (telegram_id,),
+            )
+            await db.commit()
+            return True
 
     async def approve_pending_registration(self, telegram_id: int) -> bool:
         """Одобряет заявку: добавляет пользователя в `allowed_users` и удаляет из `pending_registrations`."""

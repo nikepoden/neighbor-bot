@@ -432,6 +432,98 @@ async def cmd_apt(message: Message) -> None:
     await message.answer(format_neighbors_list(neighbors))
 
 
+@router.message(Command("find"))
+async def cmd_find(message: Message) -> None:
+    """Ищет пользователя по ФИО (только админ)."""
+    if not is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    fio_arg = parse_command_arg(message.text or "")
+    if not fio_arg:
+        await message.answer("Использование: /find <ФИО>")
+        return
+
+    logger.info("FIND_USER admin_id=%s fio_arg=%r", message.from_user.id, fio_arg)
+
+    # Поиск по ФИО
+    neighbors = await db.find_neighbors_by_fio(fio_arg)
+    logger.info("FIND_USER_RESULT admin_id=%s fio_arg=%r found=%d", message.from_user.id, fio_arg, len(neighbors))
+    
+    if not neighbors:
+        # Для отладки: покажем всех пользователей
+        all_users = await db.get_all_neighbors()
+        logger.info("DEBUG_ALL_USERS count=%d", len(all_users))
+        for user in all_users:
+            logger.info("DEBUG_USER id=%s fio=%r", user.get('id'), user.get('fio'))
+        
+        await message.answer("Пользователь не найден.")
+        return
+
+    # Форматируем результат и добавляем кнопки управления
+    result_text = format_neighbors_list(neighbors)
+    
+    # Создаем кнопки для управления пользователем
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Удалить",
+                    callback_data=f"delete_user:{neighbors[0]['id']}",
+                ),
+                InlineKeyboardButton(
+                    text="Заблокировать",
+                    callback_data=f"block_user:{neighbors[0]['id']}",
+                ),
+            ]
+        ]
+    )
+    
+    await message.answer(result_text, reply_markup=keyboard)
+
+
+@router.callback_query(F.data.startswith("delete_user:"))
+async def cb_delete_user(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Удалить' на пользователе."""
+    user_id = callback.from_user.id
+    if not is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    user_id_raw = (callback.data or "").split(":", 1)[1]
+    user_id_to_delete = int(user_id_raw)
+
+    ok = await db.delete_neighbor_by_id(user_id_to_delete)
+    logger.info("ADMIN_DELETE_USER admin_id=%s target_id=%s ok=%s", user_id, user_id_to_delete, ok)
+
+    await callback.answer("Готово")
+    if ok:
+        await callback.message.answer(f"Пользователь с ID {user_id_to_delete} удален.")
+    else:
+        await callback.message.answer(f"Пользователь с ID {user_id_to_delete} не найден.")
+
+
+@router.callback_query(F.data.startswith("block_user:"))
+async def cb_block_user(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Заблокировать' на пользователе."""
+    user_id = callback.from_user.id
+    if not is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    user_id_raw = (callback.data or "").split(":", 1)[1]
+    user_id_to_block = int(user_id_raw)
+
+    ok = await db.block_user_by_id(user_id_to_block)
+    logger.info("ADMIN_BLOCK_USER admin_id=%s target_id=%s ok=%s", user_id, user_id_to_block, ok)
+
+    await callback.answer("Готово")
+    if ok:
+        await callback.message.answer(f"Пользователь с ID {user_id_to_block} заблокирован.")
+    else:
+        await callback.message.answer(f"Пользователь с ID {user_id_to_block} не найден.")
+
+
 @router.message(F.text & ~F.text.startswith("/"))
 async def on_text(message: Message) -> None:
     """Обрабатывает обычный текст: пытается интерпретировать как квартиру или номер авто."""
