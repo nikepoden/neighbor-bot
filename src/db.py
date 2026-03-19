@@ -352,16 +352,39 @@ class Database:
             return True
 
     async def approve_pending_registration(self, telegram_id: int) -> bool:
-        """Одобряет заявку: добавляет пользователя в `allowed_users` и удаляет из `pending_registrations`."""
+        """Одобряет заявку: добавляет пользователя в `allowed_users`, переносит данные в `neighbors` и удаляет из `pending_registrations`."""
         # Вводим транзакционную логику для консистентности.
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute("BEGIN;")
-            cur = await db.execute(
+            
+            # Получаем данные из pending_registrations
+            async with db.execute(
+                "SELECT fio, fio_normalized, phone, car_number, apartment, floor, entrance FROM pending_registrations WHERE telegram_id = ?;",
+                (telegram_id,),
+            ) as cursor:
+                row = await cursor.fetchone()
+                if not row:
+                    await db.rollback()
+                    return False
+                
+                fio, fio_normalized, phone, car_number, apartment, floor, entrance = row
+
+            # Добавляем пользователя в основной список allowed_users
+            await db.execute(
                 """
                 INSERT OR IGNORE INTO allowed_users (telegram_id)
                 VALUES (?);
                 """,
                 (telegram_id,),
+            )
+
+            # Переносим данные в таблицу neighbors
+            await db.execute(
+                """
+                INSERT INTO neighbors (fio, fio_normalized, phone, car_number, apartment, floor, entrance)
+                VALUES (?, ?, ?, ?, ?, ?, ?);
+                """,
+                (fio, fio_normalized, phone, car_number, apartment, floor, entrance),
             )
 
             # Удаляем заявку; по факту существования заявки возвращаем True/False.
