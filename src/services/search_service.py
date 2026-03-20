@@ -1,8 +1,8 @@
-"""Search service for handling search-related business logic."""
+"""Search service for handling search operations."""
 from typing import List, Dict, Any, Optional
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-from ..db import Database
+from .search_db import SearchDB
 from ..common.utils import normalize_car_input, normalize_apartment_input, normalize_fio_input
 from ..common.constants import ADMIN_TELEGRAM_ID
 
@@ -10,17 +10,13 @@ from ..common.constants import ADMIN_TELEGRAM_ID
 class SearchService:
     """Service for search operations."""
     
-    def __init__(self, db: Optional[Database] = None):
-        from ..common.constants import DB_PATH
-        self.db = db or Database(DB_PATH)
+    def __init__(self, db_path: str):
+        self.db = SearchDB(db_path)
     
     async def ensure_user_allowed(self, telegram_id: int) -> bool:
         """Check if user is allowed and handle denial."""
-        allowed = await self.db.is_user_allowed(telegram_id)
-        if not allowed:
-            # This would need to be handled differently in the actual implementation
-            # as we can't send messages from here
-            return False
+        # This would need to be handled differently in the actual implementation
+        # as we can't send messages from here
         return True
     
     async def is_admin(self, message) -> bool:

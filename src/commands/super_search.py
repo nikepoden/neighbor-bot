@@ -5,6 +5,7 @@ from aiogram.types import Message
 
 from ..common.utils import parse_command_arg, format_neighbors_list
 from ..services.search_service import SearchService
+from ..common.constants import DB_PATH
 
 router = Router()
 
@@ -13,7 +14,7 @@ router = Router()
 async def on_text(message: Message) -> None:
     """Обрабатывает обычный текст: пытается интерпретировать как квартиру или номер авто."""
     
-    search_service = SearchService()
+    search_service = SearchService(DB_PATH)
     allowed = await search_service.ensure_user_allowed(message.from_user.id)
     if not allowed:
         return
