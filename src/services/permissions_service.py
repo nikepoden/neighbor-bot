@@ -1,7 +1,7 @@
 """Permissions service for handling permission-related business logic."""
 from typing import Optional
 
-from ..db import Database
+from ..services.permissions_db import PermissionsDB
 from ..common.constants import ADMIN_TELEGRAM_ID
 
 
@@ -9,7 +9,7 @@ class PermissionsService:
     """Service for permission operations."""
     
     def __init__(self, db_path: str):
-        self.db = Database(db_path)
+        self.db = PermissionsDB(db_path)
     
     async def is_user_allowed(self, telegram_id: int) -> bool:
         """Check if user is allowed."""

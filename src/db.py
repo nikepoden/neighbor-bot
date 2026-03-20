@@ -56,16 +56,6 @@ class Database:
             )
             await db.commit()
 
-    async def is_user_allowed(self, telegram_id: int) -> bool:
-        """Проверяет, есть ли пользователь в белом списке."""
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                "SELECT 1 FROM allowed_users WHERE telegram_id = ? LIMIT 1;",
-                (telegram_id,),
-            ) as cursor:
-                row = await cursor.fetchone()
-                return row is not None
-
     async def add_allowed_user(self, telegram_id: int) -> None:
         """Добавляет пользователя в белый список (если его там ещё нет)."""
         async with aiosqlite.connect(self.db_path) as db:
