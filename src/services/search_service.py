@@ -5,6 +5,7 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from .search_db import SearchDB
 from ..common.utils import normalize_car_input, normalize_apartment_input, normalize_fio_input
 from ..common.constants import ADMIN_TELEGRAM_ID
+from .permissions_service import PermissionsService
 
 
 class SearchService:
@@ -12,16 +13,6 @@ class SearchService:
     
     def __init__(self, db_path: str):
         self.db = SearchDB(db_path)
-    
-    async def ensure_user_allowed(self, telegram_id: int) -> bool:
-        """Check if user is allowed and handle denial."""
-        # This would need to be handled differently in the actual implementation
-        # as we can't send messages from here
-        return True
-    
-    async def is_admin(self, message) -> bool:
-        """Check if message is from admin."""
-        return bool(ADMIN_TELEGRAM_ID) and message.from_user.id == ADMIN_TELEGRAM_ID
     
     async def find_neighbors_by_car_number(self, car_number_input: str) -> List[Dict[str, Any]]:
         """Search neighbors by car number."""

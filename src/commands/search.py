@@ -5,6 +5,7 @@ from aiogram.types import Message
 
 from ..common.utils import parse_command_arg, format_neighbors_list
 from ..services.search_service import SearchService
+from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
 
 router = Router()
@@ -13,7 +14,8 @@ router = Router()
 async def cmd_car(message: Message) -> None:
     """Обрабатывает команду `/car` и выполняет поиск по номеру авто."""
     search_service = SearchService(DB_PATH)
-    allowed = await search_service.ensure_user_allowed(message.from_user.id)
+    permissions_service = PermissionsService(DB_PATH)
+    allowed = await permissions_service.is_user_allowed(message.from_user.id)
     if not allowed:
         return
 
@@ -30,7 +32,8 @@ async def cmd_car(message: Message) -> None:
 async def cmd_apt(message: Message) -> None:
     """Обрабатывает команду `/apt` и выполняет поиск по номеру квартиры."""
     search_service = SearchService(DB_PATH)
-    allowed = await search_service.ensure_user_allowed(message.from_user.id)
+    permissions_service = PermissionsService(DB_PATH)
+    allowed = await permissions_service.is_user_allowed(message.from_user.id)
     if not allowed:
         return
 
@@ -47,7 +50,8 @@ async def cmd_apt(message: Message) -> None:
 async def cmd_find(message: Message) -> None:
     """Ищет пользователя по ФИО (только админ)."""
     search_service = SearchService(DB_PATH)
-    if not await search_service.is_admin(message):
+    permissions_service = PermissionsService(DB_PATH)
+    if not await permissions_service.is_admin(message):
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
 

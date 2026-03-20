@@ -10,12 +10,8 @@ class UserService:
     def __init__(self, db_path: str):
         self.db = Database(db_path)
     
-    async def is_user_allowed(self, telegram_id: int) -> bool:
-        """Check if user is in allowed list."""
-        return await self.db.is_user_allowed(telegram_id)
-    
     async def add_allowed_user(self, telegram_id: int) -> None:
         """Add user to allowed list."""
         await self.db.add_allowed_user(telegram_id)
-    
+
     

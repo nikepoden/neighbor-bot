@@ -5,13 +5,11 @@ from aiogram.types import Message, CallbackQuery
 
 from ..services.admin_service import AdminService
 from ..services.registration_service import RegistrationService
+from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
 
 
 router = Router()
-
-
-
 
 @router.callback_query(F.data.startswith("delete_user:"))
 async def cb_delete_user(callback: CallbackQuery) -> None:
@@ -19,7 +17,8 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
     admin_service = AdminService()
     registration_service = RegistrationService(DB_PATH)
     user_id = callback.from_user.id
-    if not await admin_service.is_admin_user_id(user_id):
+    permissions_service = PermissionsService()
+    if not await permissions_service.is_admin_user_id(user_id):
         await callback.answer("Доступ ограничен.", show_alert=True)
         return
 
@@ -40,7 +39,8 @@ async def cb_block_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Заблокировать' на пользователе."""
     admin_service = AdminService()
     user_id = callback.from_user.id
-    if not await admin_service.is_admin_user_id(user_id):
+    permissions_service = PermissionsService()
+    if not await permissions_service.is_admin_user_id(user_id):
         await callback.answer("Доступ ограничен.", show_alert=True)
         return
 
