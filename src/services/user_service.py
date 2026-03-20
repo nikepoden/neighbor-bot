@@ -7,9 +7,8 @@ from ..db import Database
 class UserService:
     """Service for user management operations."""
     
-    def __init__(self, db: Optional[Database] = None):
-        from ..common.constants import DB_PATH
-        self.db = db or Database(DB_PATH)
+    def __init__(self, db_path: str):
+        self.db = Database(db_path)
     
     async def is_user_allowed(self, telegram_id: int) -> bool:
         """Check if user is in allowed list."""

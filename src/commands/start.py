@@ -4,6 +4,7 @@ from aiogram.filters import Command
 from aiogram.types import Message
 
 from ..services.user_service import UserService
+from ..common.constants import DB_PATH
 
 router = Router()
 
@@ -11,7 +12,7 @@ router = Router()
 @router.message(Command("start"))
 async def cmd_start(message: Message) -> None:
     """Отвечает на команду `/start` с инструкцией по использованию."""
-    user_service = UserService()
+    user_service = UserService(DB_PATH)
     allowed = await user_service.is_user_allowed(message.from_user.id)
     if not allowed:
         # Требование: строго выводим указанную фразу.

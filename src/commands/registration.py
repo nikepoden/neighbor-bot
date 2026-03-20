@@ -6,6 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 
 from ..services.registration_service import RegistrationService
+from ..common.constants import DB_PATH
 
 router = Router()
 
@@ -29,8 +30,9 @@ def _is_skip_value(text: str) -> bool:
 @router.message(Command("register"))
 async def cmd_register(message: Message, state: FSMContext) -> None:
     """Запускает регистрацию нового пользователя (если его нет в allowed_users)."""
-    registration_service = RegistrationService()
-    allowed = await registration_service.is_user_allowed(message.from_user.id)
+    from ..services.user_service import UserService
+    user_service = UserService(DB_PATH)
+    allowed = await user_service.is_user_allowed(message.from_user.id)
     if allowed:
         await message.answer("Вы уже зарегистрированы и имеете доступ.")
         return
@@ -101,7 +103,7 @@ async def reg_floor(message: Message, state: FSMContext) -> None:
 @router.message(RegisterStates.entrance)
 async def reg_entrance(message: Message, state: FSMContext) -> None:
     """Завершает регистрацию: сохраняет заявку в SQLite."""
-    registration_service = RegistrationService()
+    registration_service = RegistrationService(DB_PATH)
     text = message.text or ""
     entrance = None if _is_skip_value(text) else text.strip()
 
@@ -135,8 +137,9 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
 @router.message(F.text & ~F.text.startswith("/"))
 async def on_text(message: Message) -> None:
     """Обрабатывает обычный текст: пытается интерпретировать как квартиру или номер авто."""
-    registration_service = RegistrationService()
-    allowed = await registration_service.is_user_allowed(message.from_user.id)
+    from ..services.user_service import UserService
+    user_service = UserService(DB_PATH)
+    allowed = await user_service.is_user_allowed(message.from_user.id)
     if not allowed:
         return
 
