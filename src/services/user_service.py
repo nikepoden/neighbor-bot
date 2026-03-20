@@ -18,10 +18,4 @@ class UserService:
         """Add user to allowed list."""
         await self.db.add_allowed_user(telegram_id)
     
-    async def approve_pending_registration(self, telegram_id: int) -> bool:
-        """Approve pending registration and add user to system."""
-        return await self.db.approve_pending_registration(telegram_id)
     
-    async def delete_pending_registration(self, telegram_id: int) -> bool:
-        """Delete pending registration."""
-        return await self.db.delete_pending_registration(telegram_id)

@@ -3,8 +3,10 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message
+from aiogram.types import Message, CallbackQuery
 
+from ..services.admin_service import AdminService
+from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..common.constants import DB_PATH
 
@@ -30,7 +32,6 @@ def _is_skip_value(text: str) -> bool:
 @router.message(Command("register"))
 async def cmd_register(message: Message, state: FSMContext) -> None:
     """Запускает регистрацию нового пользователя (если его нет в allowed_users)."""
-    from ..services.user_service import UserService
     user_service = UserService(DB_PATH)
     allowed = await user_service.is_user_allowed(message.from_user.id)
     if allowed:
@@ -137,7 +138,7 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
 @router.message(F.text & ~F.text.startswith("/"))
 async def on_text(message: Message) -> None:
     """Обрабатывает обычный текст: пытается интерпретировать как квартиру или номер авто."""
-    from ..services.user_service import UserService
+    
     user_service = UserService(DB_PATH)
     allowed = await user_service.is_user_allowed(message.from_user.id)
     if not allowed:
@@ -155,3 +156,112 @@ async def on_text(message: Message) -> None:
 
     neighbors = await registration_service.find_neighbors_by_apartment(text)
     await message.answer(registration_service.format_neighbors_list(neighbors))
+
+
+
+# approval flow
+@router.message(Command("pending"))
+async def cmd_pending(message: Message) -> None:
+    """Показывает первую по очереди заявку на регистрацию (только админ)."""
+    admin_service = AdminService()
+    registration_service = RegistrationService(DB_PATH)
+    if not await admin_service.is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+    
+    await registration_service.send_next_pending(message)
+
+
+@router.message(Command("approve"))
+async def cmd_approve(message: Message) -> None:
+    """Одобряет заявку: добавляет user в `allowed_users` и удаляет заявку (только админ)."""
+    admin_service = AdminService()
+    registration_service = RegistrationService(DB_PATH)
+    if not await admin_service.is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    arg = message.text.split(maxsplit=1)[1] if len(message.text.split()) > 1 else ""
+    if not arg or not arg.isdigit():
+        await message.answer("Использование: /approve <telegram_id>")
+        return
+
+    telegram_id = int(arg)
+    ok = await registration_service.approve_pending_registration(telegram_id)
+
+    if ok:
+        await message.answer(f"Пользователь {telegram_id} одобрен. Доступ предоставлен.")
+    else:
+        await message.answer(f"Заявка {telegram_id} не найдена (или уже одобрена).")
+
+
+@router.message(Command("reject"))
+async def cmd_reject(message: Message) -> None:
+    """Отклоняет заявку: удаляет запись из `pending_registrations` (только админ)."""
+    admin_service = AdminService()
+    registration_service = RegistrationService(DB_PATH)
+    if not await admin_service.is_admin(message):
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    arg = message.text.split(maxsplit=1)[1] if len(message.text.split()) > 1 else ""
+    if not arg or not arg.isdigit():
+        await message.answer("Использование: /reject <telegram_id>")
+        return
+
+    telegram_id = int(arg)
+    ok = await registration_service.delete_pending_registration(telegram_id)
+
+    if ok:
+        await message.answer(f"Заявка {telegram_id} удалена.")
+    else:
+        await message.answer(f"Заявка {telegram_id} не найдена.")
+
+
+@router.callback_query(F.data.startswith("reg_approve:"))
+async def cb_reg_approve(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Принять' на заявке."""
+    admin_service = AdminService()
+    registration_service = RegistrationService(DB_PATH)
+
+    user_id = callback.from_user.id
+    if not await admin_service.is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    telegram_id_raw = (callback.data or "").split(":", 1)[1]
+    telegram_id = int(telegram_id_raw)
+
+    ok = await registration_service.approve_pending_registration(telegram_id)
+    await callback.answer("Готово")
+    
+    if ok:
+        await callback.message.answer(f"Пользователь {telegram_id} одобрен. Доступ предоставлен.")
+    else:
+        await callback.message.answer(f"Заявка {telegram_id} не найдена (или уже одобрена).")
+
+    await registration_service.send_next_pending(callback.message)
+
+
+@router.callback_query(F.data.startswith("reg_reject:"))
+async def cb_reg_reject(callback: CallbackQuery) -> None:
+    """Обрабатывает нажатие админа 'Отклонить' на заявке."""
+    admin_service = AdminService()
+    registration_service = RegistrationService(DB_PATH)
+    user_id = callback.from_user.id
+    if not await admin_service.is_admin_user_id(user_id):
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    telegram_id_raw = (callback.data or "").split(":", 1)[1]
+    telegram_id = int(telegram_id_raw)
+
+    ok = await registration_service.delete_pending_registration(telegram_id)
+    await callback.answer("Готово")
+    
+    if ok:
+        await callback.message.answer(f"Заявка {telegram_id} удалена.")
+    else:
+        await callback.message.answer(f"Заявка {telegram_id} не найдена.")
+
+    await registration_service.send_next_pending(callback.message)
