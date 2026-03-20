@@ -18,6 +18,4 @@ class AdminService:
         """Delete neighbor by ID."""
         return await self.db.delete_neighbor_by_id(neighbor_id)
     
-    async def block_user_by_id(self, neighbor_id: int) -> bool:
-        """Block user by ID."""
-        return await self.db.block_user_by_id(neighbor_id)
+    

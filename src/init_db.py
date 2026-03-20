@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 from .db import Database
 from .common.utils import normalize_car_input
+from .services.user_service import UserService
 
 
 load_dotenv()
@@ -31,7 +32,8 @@ async def main() -> None:
     # Добавляем админа в white-list, если задан его Telegram ID.
     admin_tg_id = os.getenv("ADMIN_TELEGRAM_ID")
     if admin_tg_id:
-        await db.add_allowed_user(int(admin_tg_id))
+        user_service = UserService(DB_PATH)
+        await user_service.add_allowed_user(int(admin_tg_id))
         print(f"Таблица allowed_users: добавлен admin_id={admin_tg_id}")
     else:
         print("ADMIN_TELEGRAM_ID не задан в .env (будет создана таблица, но без тестового admin).")

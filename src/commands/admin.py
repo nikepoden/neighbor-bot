@@ -4,6 +4,7 @@ from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
 from ..services.admin_service import AdminService
+from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
@@ -37,7 +38,7 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("block_user:"))
 async def cb_block_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Заблокировать' на пользователе."""
-    admin_service = AdminService()
+    user_service = UserService(DB_PATH)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):
@@ -47,7 +48,7 @@ async def cb_block_user(callback: CallbackQuery) -> None:
     user_id_raw = (callback.data or "").split(":", 1)[1]
     user_id_to_block = int(user_id_raw)
 
-    ok = await admin_service.block_user_by_id(user_id_to_block)
+    ok = await user_service.block_user_by_id(user_id_to_block)
     await callback.answer("Готово")
     
     if ok:

@@ -56,15 +56,6 @@ class Database:
             )
             await db.commit()
 
-    async def add_allowed_user(self, telegram_id: int) -> None:
-        """Добавляет пользователя в белый список (если его там ещё нет)."""
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.execute(
-                "INSERT OR IGNORE INTO allowed_users (telegram_id) VALUES (?);",
-                (telegram_id,),
-            )
-            await db.commit()
-
     async def add_neighbor_if_empty_test_data(
         self,
         *,
@@ -177,35 +168,6 @@ class Database:
             await db.commit()
             return (cursor.rowcount or 0) > 0
 
-    async def block_user_by_id(self, neighbor_id: int) -> bool:
-        """Блокирует пользователя, добавляя его telegram_id в таблицу blocked_users. Возвращает True, если пользователь найден."""
-        # Сначала получаем telegram_id по neighbor_id
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                "SELECT telegram_id FROM pending_registrations WHERE id = ?;",
-                (neighbor_id,),
-            ) as cursor:
-                row = await cursor.fetchone()
-                if not row:
-                    return False
-                telegram_id = row[0]
-
-            # Создаем таблицу blocked_users, если её нет
-            await db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS blocked_users (
-                    telegram_id INTEGER PRIMARY KEY
-                );
-                """
-            )
-            
-            # Добавляем в blocked_users
-            await db.execute(
-                "INSERT OR IGNORE INTO blocked_users (telegram_id) VALUES (?);",
-                (telegram_id,),
-            )
-            await db.commit()
-            return True
 
     
 
