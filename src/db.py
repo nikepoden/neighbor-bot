@@ -4,29 +4,8 @@ from typing import Any, Dict, List, Optional
 import aiosqlite
 
 
-def normalize_car_input(value: str) -> str:
-    """Нормализует номер машины для поиска: убирает пробелы/все пробельные символы и приводит к нижнему регистру."""
-    # Удаляем все пробельные символы (пробелы, табы, переносы строк) и приводим к lower.
-    compact = re.sub(r"\s+", "", value or "")
-    return compact.strip().lower()
 
 
-def normalize_apartment_input(value: str) -> str:
-    """Нормализует номер квартиры для поиска: trim и приведение к нижнему регистру."""
-    return (value or "").strip().lower()
-
-
-def _car_number_sql_normalized_expr(column_name: str = "car_number") -> str:
-    """Формирует SQL-выражение для нормализации stored-номера авто (lower + удаление пробелов/переводов)."""
-    # SQLite позволяет вкладывать REPLACE.
-    # Нормализация в Python: lower + удаление любых whitespace символов.
-    # Здесь убираем минимум самые частые разделители: пробел, таб, LF, CR.
-    return (
-        "lower("
-        f"replace(replace(replace(replace({column_name}, ' ', ''), char(9), ''), "
-        "char(10), ''), char(13), '')"
-        ")"
-    )
 
 
 class Database:
@@ -181,10 +160,12 @@ class Database:
 
     async def find_neighbors_by_car_number(self, car_number_input: str) -> List[Dict[str, Any]]:
         """Ищет жильцов по номеру машины (с учетом регистра/пробелов) и по части номера."""
+        from .common.utils import normalize_car_input
         normalized = normalize_car_input(car_number_input)
         if not normalized:
             return []
 
+        from .common.utils import _car_number_sql_normalized_expr
         car_expr = _car_number_sql_normalized_expr("car_number")
 
         # Чтобы снизить риск “слишком широких” запросов, для partial-search
@@ -215,6 +196,7 @@ class Database:
 
     async def find_neighbors_by_apartment(self, apartment_input: str) -> List[Dict[str, Any]]:
         """Ищет жильцов по номеру квартиры (с учетом пробелов/регистра)."""
+        from .common.utils import normalize_apartment_input
         normalized = normalize_apartment_input(apartment_input)
         if not normalized:
             return []

@@ -3,7 +3,8 @@ import os
 
 from dotenv import load_dotenv
 
-from .db import Database, normalize_car_input
+from .db import Database
+from .common.utils import normalize_car_input
 
 
 load_dotenv()
