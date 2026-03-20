@@ -135,30 +135,6 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
     await message.answer("Диалог регистрации отменён.")
 
 
-@router.message(F.text & ~F.text.startswith("/"))
-async def on_text(message: Message) -> None:
-    """Обрабатывает обычный текст: пытается интерпретировать как квартиру или номер авто."""
-    
-    user_service = UserService(DB_PATH)
-    allowed = await user_service.is_user_allowed(message.from_user.id)
-    if not allowed:
-        return
-
-    text = (message.text or "").strip()
-    if not text:
-        return
-
-    # Heuristics: если есть буквы -> скорее всего авто, иначе -> квартира.
-    if any(ch.isalpha() for ch in text):
-        neighbors = await registration_service.find_neighbors_by_car_number(text)
-        await message.answer(registration_service.format_neighbors_list(neighbors))
-        return
-
-    neighbors = await registration_service.find_neighbors_by_apartment(text)
-    await message.answer(registration_service.format_neighbors_list(neighbors))
-
-
-
 # approval flow
 @router.message(Command("pending"))
 async def cmd_pending(message: Message) -> None:

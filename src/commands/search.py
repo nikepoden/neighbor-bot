@@ -8,7 +8,6 @@ from ..services.search_service import SearchService
 
 router = Router()
 
-
 @router.message(Command("car"))
 async def cmd_car(message: Message) -> None:
     """Обрабатывает команду `/car` и выполняет поиск по номеру авто."""

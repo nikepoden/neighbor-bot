@@ -5,7 +5,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
 from dotenv import load_dotenv
 
-from .commands import start, search, admin, registration
+from .commands import start, search, admin, registration, super_search
 from .db import Database
 from .common.constants import DB_PATH
 
@@ -28,7 +28,7 @@ router.include_router(start.router)
 router.include_router(search.router)
 router.include_router(admin.router)
 router.include_router(registration.router)
-
+router.include_router(super_search.router)
 # Initialize database
 db = Database(DB_PATH)
 
