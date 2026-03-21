@@ -1,0 +1,45 @@
+"""Neighbor service for handling neighbor-related business logic."""
+from typing import Optional, Dict, Any
+from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
+
+from ..services.neighbor_db import NeighborDB
+from ..common.utils import format_pending_item
+from ..common.constants import ADMIN_TELEGRAM_ID
+
+
+class NeighborService:
+    """Service for neighbor operations."""
+    
+    def __init__(self, db: Optional[NeighborDB] = None):
+        from ..common.constants import DB_PATH
+        self.db = db or NeighborDB(DB_PATH)
+    
+    async def add_neighbor_if_empty_test_data(
+        self,
+        *,
+        fio: str,
+        phone: str,
+        car_number: str,
+        apartment: str,
+        floor: str,
+        entrance: str,
+    ) -> bool:
+        """Add test data if neighbors table is empty."""
+        return await self.db.add_neighbor_if_empty_test_data(
+            fio=fio,
+            phone=phone,
+            car_number=car_number,
+            apartment=apartment,
+            floor=floor,
+            entrance=entrance,
+        )
+    
+    async def delete_neighbor_by_id(self, neighbor_id: int) -> bool:
+        """Delete neighbor by ID."""
+        return await self.db.delete_neighbor_by_id(neighbor_id)
+
+    async def get_all_neighbors(self) -> list:
+        """Get all neighbors for debugging."""
+        return await self.db.get_all_neighbors()
+    
+    

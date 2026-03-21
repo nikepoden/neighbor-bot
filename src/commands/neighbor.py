@@ -1,9 +1,9 @@
-"""Admin command handlers."""
+"""Neighbor command handlers."""
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from ..services.admin_service import AdminService
+from ..services.neighbor_service import NeighborService
 from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..services.permissions_service import PermissionsService
@@ -15,7 +15,7 @@ router = Router()
 @router.callback_query(F.data.startswith("delete_user:"))
 async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
-    admin_service = AdminService()
+    neighbor_service = NeighborService()
     registration_service = RegistrationService(DB_PATH)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
@@ -26,7 +26,7 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
     user_id_raw = (callback.data or "").split(":", 1)[1]
     user_id_to_delete = int(user_id_raw)
 
-    ok = await admin_service.delete_neighbor_by_id(user_id_to_delete)
+    ok = await neighbor_service.delete_neighbor_by_id(user_id_to_delete)
     await callback.answer("Готово")
     
     if ok:

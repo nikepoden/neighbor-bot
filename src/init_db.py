@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from .db import Database
 from .common.utils import normalize_car_input
 from .services.user_service import UserService
+from .services.neighbor_service import NeighborService
 
 
 load_dotenv()
@@ -20,7 +21,8 @@ async def main() -> None:
 
     # Добавляем тестовые данные, если таблица пустая.
     test_car_raw = "A123BC 77"
-    inserted = await db.add_neighbor_if_empty_test_data(
+    neighbor_service = NeighborService()
+    inserted = await neighbor_service.add_neighbor_if_empty_test_data(
         fio="Иванов Иван Иванович",
         phone="+79990001122",
         car_number=test_car_raw,

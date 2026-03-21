@@ -5,7 +5,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
 from dotenv import load_dotenv
 
-from .commands import start, search, admin, registration, super_search
+from .commands import start, search, neighbor, registration, super_search
 from .db import Database
 from .common.constants import DB_PATH
 
@@ -26,7 +26,7 @@ logger = logging.getLogger("neighbor-bot")
 router = Router()
 router.include_router(start.router)
 router.include_router(search.router)
-router.include_router(admin.router)
+router.include_router(neighbor.router)
 router.include_router(registration.router)
 router.include_router(super_search.router)
 # Initialize database
