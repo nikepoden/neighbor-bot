@@ -7,7 +7,7 @@ from aiogram.types import Message, CallbackQuery
 
 from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
-from ..common.constants import DB_PATH
+from ..common.constants import DB_PATH, YA_TOKEN
 from ..services.permissions_service import PermissionsService
 
 router = Router()
@@ -104,7 +104,7 @@ async def reg_floor(message: Message, state: FSMContext) -> None:
 @router.message(RegisterStates.entrance)
 async def reg_entrance(message: Message, state: FSMContext) -> None:
     """Завершает регистрацию: сохраняет заявку в SQLite."""
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     text = message.text or ""
     entrance = None if _is_skip_value(text) else text.strip()
 
@@ -140,7 +140,7 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
 async def cmd_pending(message: Message) -> None:
     """Показывает первую по очереди заявку на регистрацию (только админ)."""
     permissions_service = PermissionsService(DB_PATH)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     if not await permissions_service.is_admin(message):
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
@@ -152,7 +152,7 @@ async def cmd_pending(message: Message) -> None:
 async def cmd_approve(message: Message) -> None:
     """Одобряет заявку: добавляет user в `allowed_users` и удаляет заявку (только админ)."""
     permissions_service = PermissionsService(DB_PATH)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     if not await permissions_service.is_admin(message):
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
@@ -175,7 +175,7 @@ async def cmd_approve(message: Message) -> None:
 async def cmd_reject(message: Message) -> None:
     """Отклоняет заявку: удаляет запись из `pending_registrations` (только админ)."""
     permissions_service = PermissionsService(DB_PATH)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     if not await permissions_service.is_admin(message):
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
@@ -198,7 +198,7 @@ async def cmd_reject(message: Message) -> None:
 async def cb_reg_approve(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Принять' на заявке."""
     permissions_service = PermissionsService(DB_PATH)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
 
     user_id = callback.from_user.id
     if not await permissions_service.is_admin_user_id(user_id):
@@ -223,7 +223,7 @@ async def cb_reg_approve(callback: CallbackQuery) -> None:
 async def cb_reg_reject(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Отклонить' на заявке."""
     permissions_service = PermissionsService(DB_PATH)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     user_id = callback.from_user.id
     if not await permissions_service.is_admin_user_id(user_id):
         await callback.answer("Доступ ограничен.", show_alert=True)

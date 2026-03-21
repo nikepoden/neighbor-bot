@@ -5,12 +5,14 @@ from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 
 from .registration_db import RegistrationDB
 from ..common.utils import normalize_fio_input, format_pending_item
+from ..services.yandex_disk_service import DatabaseSyncService
 
 class RegistrationService:
     """Service for registration operations."""
     
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, ya_token: Optional[str] = None):
         self.db = RegistrationDB(db_path)
+        self.sync_service = DatabaseSyncService(db_path, ya_token)
     
     async def upsert_pending_registration(
         self,
@@ -37,11 +39,17 @@ class RegistrationService:
         )
     async def approve_pending_registration(self, telegram_id: int) -> bool:
         """Approve pending registration and add user to system."""
-        return await self.db.approve_pending_registration(telegram_id)
+        result = await self.db.approve_pending_registration(telegram_id)
+        # Sync to Yandex.Disk after changes
+        await self.sync_service.sync_to_disk()
+        return result
     
     async def delete_pending_registration(self, telegram_id: int) -> bool:
         """Delete pending registration."""
-        return await self.db.delete_pending_registration(telegram_id)
+        result = await self.db.delete_pending_registration(telegram_id)
+        # Sync to Yandex.Disk after changes
+        await self.sync_service.sync_to_disk()
+        return result
     
     async def get_next_pending_registration(self) -> Optional[Dict[str, Any]]:
         """Get next pending registration."""

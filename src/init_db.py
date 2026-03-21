@@ -7,6 +7,7 @@ from .db import Database
 from .common.utils import normalize_car_input
 from .services.user_service import UserService
 from .services.neighbor_service import NeighborService
+from .services.yandex_disk_service import DatabaseSyncService
 
 
 load_dotenv()
@@ -16,6 +17,13 @@ DB_PATH = os.getenv("DB_PATH", "neighbors.db")
 
 async def main() -> None:
     """Инициализирует SQLite: создаёт таблицы и добавляет тестовую запись."""
+    # Initialize sync service
+    ya_token = os.getenv("YA_TOKEN")
+    sync_service = DatabaseSyncService(DB_PATH, ya_token)
+    
+    # Sync from Yandex.Disk on startup
+    await sync_service.sync_from_disk()
+    
     db = Database(DB_PATH)
     await db.ensure_schema()
 

@@ -9,3 +9,6 @@ ADMIN_TELEGRAM_ID = int(ADMIN_TELEGRAM_ID_RAW) if ADMIN_TELEGRAM_ID_RAW else 0
 
 # Validation constants
 MIN_PARTIAL_SEARCH_LENGTH = 3
+
+# Yandex.Disk token
+YA_TOKEN = os.getenv("YA_TOKEN")
