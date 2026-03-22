@@ -2,6 +2,7 @@
 from typing import Optional
 
 from ..services.user_db import UserDB
+from ..services.yandex_disk_service import yandex_sync_required
 
 
 class UserService:
@@ -10,6 +11,7 @@ class UserService:
     def __init__(self, db_path: str):
         self.db = UserDB(db_path)
     
+    @yandex_sync_required()
     async def add_allowed_user(self, telegram_id: int) -> None:
         """Add user to allowed list."""
         await self.db.add_allowed_user(telegram_id)

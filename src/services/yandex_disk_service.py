@@ -1,12 +1,28 @@
 """Service for Yandex.Disk synchronization."""
 import logging
 import os
+from functools import wraps
 from typing import Optional
 
 from yadisk import AsyncYaDisk as YaDisk
 
 logger = logging.getLogger("neighbor-bot")
 logger.setLevel(logging.INFO)
+
+
+def yandex_sync_required(sync_service_attr: str = "sync_service"):
+    """Decorator to ensure database sync after method execution."""
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(self, *args, **kwargs):
+            try:
+                return await func(self, *args, **kwargs)
+            finally:
+                sync_service = getattr(self, sync_service_attr, None)
+                if sync_service:
+                    await sync_service.sync_to_disk()
+        return wrapper
+    return decorator
 
 
 class YandexDiskService:
