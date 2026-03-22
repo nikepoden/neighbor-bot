@@ -22,7 +22,12 @@ async def main() -> None:
     sync_service = DatabaseSyncService(DB_PATH, ya_token)
     
     # Sync from Yandex.Disk on startup
-    await sync_service.sync_from_disk()
+    print("Попытка синхронизации с Yandex.Disk...")
+    success = await sync_service.sync_from_disk()
+    if success:
+        print("Синхронизация с Yandex.Disk прошла успешно")
+    else:
+        print("Синхронизация с Yandex.Disk не удалась")
     
     db = Database(DB_PATH)
     await db.ensure_schema()
