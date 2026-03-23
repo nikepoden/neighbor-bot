@@ -7,7 +7,7 @@ from ..services.neighbor_service import NeighborService
 from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..services.permissions_service import PermissionsService
-from ..common.constants import DB_PATH
+from ..common.constants import DB_PATH, YA_TOKEN
 
 
 router = Router()
@@ -15,7 +15,7 @@ router = Router()
 @router.callback_query(F.data.startswith("delete_user:"))
 async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
-    neighbor_service = NeighborService()
+    neighbor_service = NeighborService(ya_token=YA_TOKEN)
     registration_service = RegistrationService(DB_PATH)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
@@ -38,7 +38,7 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("block_user:"))
 async def cb_block_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Заблокировать' на пользователе."""
-    user_service = UserService(DB_PATH)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):

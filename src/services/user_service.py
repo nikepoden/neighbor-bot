@@ -2,14 +2,15 @@
 from typing import Optional
 
 from ..services.user_db import UserDB
-from ..services.yandex_disk_service import yandex_sync_required
+from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncService
 
 
 class UserService:
     """Service for user management operations."""
     
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, ya_token: Optional[str] = None):
         self.db = UserDB(db_path)
+        self.sync_service = DatabaseSyncService(db_path, ya_token)
     
     @yandex_sync_required()
     async def add_allowed_user(self, telegram_id: int) -> None:
