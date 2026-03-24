@@ -2,6 +2,7 @@
 from typing import List, Optional
 
 from ..common.utils import normalize_car_input
+from ..common.constants import YA_TOKEN, DB_PATH
 from ..services.neighbor_db import NeighborDB
 from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncService
 from ..common.utils import format_pending_item
@@ -12,9 +13,8 @@ class NeighborService:
     """Service for neighbor operations."""
     
     def __init__(self, db: Optional[NeighborDB] = None, ya_token: Optional[str] = None):
-        from ..common.constants import DB_PATH
         self.db = db or NeighborDB(DB_PATH)
-        self.sync_service = DatabaseSyncService(DB_PATH, ya_token)
+        self.sync_service = DatabaseSyncService(DB_PATH, ya_token or YA_TOKEN)
     
     async def add_neighbor_if_empty_test_data(
         self,

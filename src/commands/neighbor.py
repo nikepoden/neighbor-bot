@@ -16,7 +16,7 @@ router = Router()
 async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
     neighbor_service = NeighborService(ya_token=YA_TOKEN)
-    registration_service = RegistrationService(DB_PATH)
+    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):

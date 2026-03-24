@@ -13,6 +13,8 @@ MIN_PARTIAL_SEARCH_LENGTH = 3
 
 # Yandex.Disk token
 YA_TOKEN = os.getenv("YA_TOKEN")
+# Yandex.Disk file name
+YA_DB_FILE = os.getenv("YA_DB_FILE", "backup")
 
 # Settings
 SET_SYNC_DB_ON_EVENT = os.getenv("SET_SYNC_DB_ON_EVENT", "True").lower() == "true"

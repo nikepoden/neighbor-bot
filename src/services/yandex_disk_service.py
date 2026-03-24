@@ -6,6 +6,8 @@ from typing import Optional
 
 from yadisk import AsyncYaDisk as YaDisk
 
+from ..common.constants import BOT_ID, YA_DB_FILE
+
 logger = logging.getLogger("neighbor-bot")
 logger.setLevel(logging.INFO)
 
@@ -64,6 +66,17 @@ class YandexDiskService:
         try:
             # Prepare disk path
             disk_path = f"app:/{disk_path.lstrip('/')}"
+            
+            # Create directory if it doesn't exist
+            dir_path = os.path.dirname(disk_path)
+            if dir_path and dir_path != "app:":
+                try:
+                    await self.y.mkdir(dir_path)
+                    logger.info(f"Created directory on Yandex.Disk: {dir_path}")
+                except Exception as e:
+                    # Directory might already exist, which is fine
+                    logger.debug(f"Directory creation failed (might already exist): {e}")
+            
             # Upload file
             await self.y.upload(local_path, disk_path, overwrite=True)
             logger.info(f"Successfully uploaded file to Yandex.Disk: {local_path} -> {disk_path}")
@@ -82,7 +95,8 @@ class DatabaseSyncService:
         self.db_path = db_path
         self.ya_token = ya_token
         self.ya_service = YandexDiskService(ya_token) if ya_token else None
-        self.disk_path = "/neighbors.db"
+        # Use BOT_ID folder and YA_DB_FILE for file name
+        self.disk_path = f"/{BOT_ID}/{YA_DB_FILE}" if BOT_ID else f"/{YA_DB_FILE}"
     
     async def sync_from_disk(self) -> bool:
         """Sync database from Yandex.Disk on startup."""

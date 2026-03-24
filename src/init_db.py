@@ -8,11 +8,10 @@ from .common.utils import normalize_car_input
 from .services.user_service import UserService
 from .services.neighbor_service import NeighborService
 from .services.yandex_disk_service import DatabaseSyncService
+from .common.constants import DB_PATH
 
 
 load_dotenv()
-
-DB_PATH = os.getenv("DB_PATH", "neighbors.db")
 
 
 async def main() -> None:
