@@ -9,7 +9,14 @@ from .services.user_service import UserService
 from .services.neighbor_service import NeighborService
 from .services.yandex_disk_service import DatabaseSyncService
 from .common.constants import DB_PATH
+import logging
 
+# Настройка логирования
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+)
+logger = logging.getLogger("neighbor-bot")
 
 load_dotenv()
 
@@ -21,12 +28,12 @@ async def main() -> None:
     sync_service = DatabaseSyncService(DB_PATH, ya_token)
     
     # Sync from Yandex.Disk on startup
-    print("Попытка синхронизации с Yandex.Disk...")
+    logger.info("Попытка синхронизации с Yandex.Disk...")
     success = await sync_service.sync_from_disk()
     if success:
-        print("Синхронизация с Yandex.Disk прошла успешно")
+        logger.info("Синхронизация с Yandex.Disk прошла успешно")
     else:
-        print("Синхронизация с Yandex.Disk не удалась")
+        logger.error("Синхронизация с Yandex.Disk не удалась")
     
     db = Database(DB_PATH)
     await db.ensure_schema()
@@ -48,16 +55,16 @@ async def main() -> None:
     if admin_tg_id:
         user_service = UserService(DB_PATH)
         await user_service.add_allowed_user(int(admin_tg_id))
-        print(f"Таблица allowed_users: добавлен admin_id={admin_tg_id}")
+        logger.info(f"Таблица allowed_users: добавлен admin_id={admin_tg_id}")
     else:
-        print("ADMIN_TELEGRAM_ID не задан в .env (будет создана таблица, но без тестового admin).")
+        logger.info("ADMIN_TELEGRAM_ID не задан в .env (будет создана таблица, но без тестового admin).")
 
     if inserted:
-        print(
+        logger.info(
             f"Тестовая запись neighbors добавлена. normalized_car={normalize_car_input(test_car_raw)}"
         )
     else:
-        print("Тестовая запись neighbors не добавлялась: в таблице уже есть данные.")
+        logger.info("Тестовая запись neighbors не добавлялась: в таблице уже есть данные.")
 
 
 if __name__ == "__main__":

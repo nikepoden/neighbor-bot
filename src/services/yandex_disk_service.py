@@ -100,51 +100,51 @@ class DatabaseSyncService:
     
     async def sync_from_disk(self) -> bool:
         """Sync database from Yandex.Disk on startup."""
-        print(f"DatabaseSyncService.sync_from_disk called with token: {'provided' if self.ya_token else 'NOT provided'}")
+        logger.info(f"DatabaseSyncService.sync_from_disk called with token: {'provided' if self.ya_token else 'NOT provided'}")
         
         if not self.ya_service:
-            print("Yandex.Disk token not provided, skipping sync from disk")
+            logger.info("Yandex.Disk token not provided, skipping sync from disk")
             return True
         
         try:
-            print(f"Checking for database file on Yandex.Disk at: {self.disk_path}")
+            logger.info(f"Checking for database file on Yandex.Disk at: {self.disk_path}")
             # Check if file exists on disk
             file_exists = await self.ya_service.check_file_exists(self.disk_path)
-            print(f"File exists check result: {file_exists}")
+            logger.info(f"File exists check result: {file_exists}")
             
             if file_exists:
-                print("Downloading database from Yandex.Disk...")
+                logger.info("Downloading database from Yandex.Disk...")
                 success = await self.ya_service.download_file(self.disk_path, self.db_path)
                 if success:
-                    print("Database successfully synced from Yandex.Disk")
+                    logger.info("Database successfully synced from Yandex.Disk")
                 else:
-                    print("Failed to download database from Yandex.Disk")
+                    logger.error("Failed to download database from Yandex.Disk")
                 return success
             else:
-                print("No database file found on Yandex.Disk, using local database")
+                logger.info("No database file found on Yandex.Disk, using local database")
                 return True
         except Exception as e:
-            print(f"Exception during sync from Yandex.Disk: {e}")
+            logger.error(f"Exception during sync from Yandex.Disk: {e}")
             return False
     
     async def sync_to_disk(self) -> bool:
         """Sync database to Yandex.Disk after changes."""
         if not self.ya_service:
-            print("Yandex.Disk token not provided, skipping sync to disk")
+            logger.info("Yandex.Disk token not provided, skipping sync to disk")
             return True
         
         try:
             if not os.path.exists(self.db_path):
-                print(f"Database file not found: {self.db_path}")
+                logger.error(f"Database file not found: {self.db_path}")
                 return False
             
-            print("Uploading database to Yandex.Disk...")
+            logger.info("Uploading database to Yandex.Disk...")
             success = await self.ya_service.upload_file(self.db_path, self.disk_path)
             if success:
-                print("Database successfully synced to Yandex.Disk")
+                logger.info("Database successfully synced to Yandex.Disk")
             else:
-                print("Failed to upload database to Yandex.Disk")
+                logger.error("Failed to upload database to Yandex.Disk")
             return success
         except Exception as e:
-            print(f"Exception during sync to Yandex.Disk: {e}")
+            logger.error(f"Exception during sync to Yandex.Disk: {e}")
             return False
