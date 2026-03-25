@@ -11,6 +11,8 @@ services:
       # Монтируем .env внутрь контейнера, чтобы python-dotenv мог прочитать BOT_TOKEN/ADMIN_TELEGRAM_ID.
       - .env:/app/.env:ro
     restart: unless-stopped
+    command: >
+      sh -c "python bot.py"
 
 volumes:
   neighbor_data:

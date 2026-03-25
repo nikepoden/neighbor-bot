@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -9,7 +10,6 @@ from .services.user_service import UserService
 from .services.neighbor_service import NeighborService
 from .services.yandex_disk_service import DatabaseSyncService
 from .common.constants import DB_PATH
-import logging
 
 # Настройка логирования
 logging.basicConfig(
@@ -67,6 +67,4 @@ async def main() -> None:
         logger.info("Тестовая запись neighbors не добавлялась: в таблице уже есть данные.")
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
 

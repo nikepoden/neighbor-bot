@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from .commands import start, search, neighbor, registration, super_search
 from .db import Database
 from .common.constants import DB_PATH
+from . import init_db
 
 load_dotenv()
 
@@ -36,7 +37,10 @@ db = Database(DB_PATH)
 
 async def main() -> None:
     """Точка входа: подготавливает схему БД и запускает polling."""
-    await db.ensure_schema()
+    # Сначала инициализируем БД
+    await init_db.main()
+    
+    # Потом запускаем бота
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
