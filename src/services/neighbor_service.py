@@ -19,6 +19,7 @@ class NeighborService:
     async def add_neighbor_if_empty_test_data(
         self,
         *,
+        user_id: int,
         fio: str,
         phone: str,
         car_number: str,
@@ -28,6 +29,7 @@ class NeighborService:
     ) -> bool:
         """Add test data if neighbors table is empty."""
         return await self.db.add_neighbor_if_empty_test_data(
+            user_id=user_id,
             fio=fio,
             phone=phone,
             car_number=car_number,
@@ -44,5 +46,14 @@ class NeighborService:
     async def get_all_neighbors(self) -> list:
         """Get all neighbors for debugging."""
         return await self.db.get_all_neighbors()
+
+    async def get_neighbor_by_user_id(self, user_id: int) -> Optional[dict]:
+        """Get neighbor by user_id."""
+        return await self.db.get_neighbor_by_user_id(user_id)
+
+    @yandex_sync_required()
+    async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
+        """Update neighbor by user_id."""
+        return await self.db.update_neighbor_by_user_id(user_id, **kwargs)
     
     

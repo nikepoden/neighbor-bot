@@ -87,13 +87,24 @@ class RegistrationDB:
                 (telegram_id,),
             )
 
-            # Переносим данные в таблицу neighbors
+            # Получаем user_id
+            async with db.execute(
+                "SELECT id FROM allowed_users WHERE telegram_id = ?;",
+                (telegram_id,),
+            ) as cursor:
+                user_row = await cursor.fetchone()
+                if not user_row:
+                    await db.rollback()
+                    return False
+                user_id = user_row[0]
+
+            # Переносим данные в таблицу neighbors с user_id
             await db.execute(
                 """
-                INSERT INTO neighbors (fio, fio_normalized, phone, car_number, apartment, floor, entrance)
-                VALUES (?, ?, ?, ?, ?, ?, ?);
+                INSERT INTO neighbors (user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """,
-                (fio, fio_normalized, phone, car_number, apartment, floor, entrance),
+                (user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance),
             )
 
             # Удаляем заявку; по факту существования заявки возвращаем True/False.

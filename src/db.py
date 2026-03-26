@@ -17,20 +17,23 @@ class Database:
                 """
                 CREATE TABLE IF NOT EXISTS neighbors (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
                     fio TEXT NOT NULL,
                     fio_normalized TEXT NOT NULL,
                     phone TEXT,
                     car_number TEXT NOT NULL,
                     apartment TEXT NOT NULL,
                     floor TEXT,
-                    entrance TEXT
+                    entrance TEXT,
+                    FOREIGN KEY (user_id) REFERENCES allowed_users(id)
                 );
                 """
             )
             await db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS allowed_users (
-                    telegram_id INTEGER PRIMARY KEY
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    telegram_id INTEGER UNIQUE NOT NULL
                 );
                 """
             )

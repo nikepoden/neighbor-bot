@@ -10,28 +10,25 @@ class UserDB:
         """Initialize the user database."""
         self.db_path = db_path
 
-    async def add_allowed_user(self, telegram_id: int) -> None:
-        """Add user to allowed list."""
+    async def add_allowed_user(self, telegram_id: int) -> int:
+        """Add user to allowed list and return user_id."""
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute(
                 "INSERT OR IGNORE INTO allowed_users (telegram_id) VALUES (?);",
                 (telegram_id,),
             )
             await db.commit()
-
-    async def block_user_by_id(self, neighbor_id: int) -> bool:
-        """Block user by adding to blocked_users table. Returns True if user found."""
-        async with aiosqlite.connect(self.db_path) as db:
-            # First get telegram_id by neighbor_id from pending_registrations
+            # Get the user_id
             async with db.execute(
-                "SELECT telegram_id FROM pending_registrations WHERE id = ?;",
-                (neighbor_id,),
+                "SELECT id FROM allowed_users WHERE telegram_id = ?;",
+                (telegram_id,),
             ) as cursor:
                 row = await cursor.fetchone()
-                if not row:
-                    return False
-                telegram_id = row[0]
+                return row[0] if row else None
 
+    async def block_user_by_telegram_id(self, telegram_id: int) -> bool:
+        """Block user by telegram_id. Returns True if user found."""
+        async with aiosqlite.connect(self.db_path) as db:
             # Create blocked_users table if it doesn't exist
             await db.execute(
                 """

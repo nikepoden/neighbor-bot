@@ -14,10 +14,10 @@ class UserService:
         self.sync_service = DatabaseSyncService(db_path, ya_token or YA_TOKEN)
     
     @yandex_sync_required()
-    async def add_allowed_user(self, telegram_id: int) -> None:
-        """Add user to allowed list."""
-        await self.db.add_allowed_user(telegram_id)
+    async def add_allowed_user(self, telegram_id: int) -> int:
+        """Add user to allowed list and return user_id."""
+        return await self.db.add_allowed_user(telegram_id)
 
-    async def block_user_by_id(self, neighbor_id: int) -> bool:
-        """Block user by ID."""
-        return await self.db.block_user_by_id(neighbor_id)
+    async def block_user_by_telegram_id(self, telegram_id: int) -> bool:
+        """Block user by telegram_id."""
+        return await self.db.block_user_by_telegram_id(telegram_id)

@@ -35,18 +35,18 @@ class SearchService:
         normalized_fio = normalize_fio_input(fio_input)
         return await self.db.find_neighbors_by_fio(fio_input)
     
-    def create_user_management_keyboard(self, user_id: int) -> InlineKeyboardMarkup:
+    def create_user_management_keyboard(self, neighbor_id: int) -> InlineKeyboardMarkup:
         """Create keyboard for user management."""
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
                     InlineKeyboardButton(
                         text="Удалить",
-                        callback_data=f"delete_user:{user_id}",
+                        callback_data=f"delete_user:{neighbor_id}",
                     ),
                     InlineKeyboardButton(
                         text="Заблокировать",
-                        callback_data=f"block_user:{user_id}",
+                        callback_data=f"block_user:{neighbor_id}",
                     ),
                 ]
             ]

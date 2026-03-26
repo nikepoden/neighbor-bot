@@ -41,7 +41,13 @@ async def main() -> None:
     # Добавляем тестовые данные, если таблица пустая.
     test_car_raw = "A123BC 77"
     neighbor_service = NeighborService()
+    
+    # Сначала добавляем пользователя в allowed_users
+    user_service = UserService(DB_PATH)
+    user_id = await user_service.add_allowed_user(123456789)  # Тестовый telegram_id
+    
     inserted = await neighbor_service.add_neighbor_if_empty_test_data(
+        user_id=user_id,
         fio="Иванов Иван Иванович",
         phone="+79990001122",
         car_number=test_car_raw,

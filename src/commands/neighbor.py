@@ -16,23 +16,22 @@ router = Router()
 async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
     neighbor_service = NeighborService(ya_token=YA_TOKEN)
-    registration_service = RegistrationService(DB_PATH, YA_TOKEN)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):
         await callback.answer("Доступ ограничен.", show_alert=True)
         return
 
-    user_id_raw = (callback.data or "").split(":", 1)[1]
-    user_id_to_delete = int(user_id_raw)
+    neighbor_id_raw = (callback.data or "").split(":", 1)[1]
+    neighbor_id_to_delete = int(neighbor_id_raw)
 
-    ok = await neighbor_service.delete_neighbor_by_id(user_id_to_delete)
+    ok = await neighbor_service.delete_neighbor_by_id(neighbor_id_to_delete)
     await callback.answer("Готово")
     
     if ok:
-        await callback.message.answer(f"Пользователь с ID {user_id_to_delete} удален.")
+        await callback.message.answer(f"Пользователь с ID {neighbor_id_to_delete} удален.")
     else:
-        await callback.message.answer(f"Пользователь с ID {user_id_to_delete} не найден.")
+        await callback.message.answer(f"Пользователь с ID {neighbor_id_to_delete} не найден.")
 
 
 @router.callback_query(F.data.startswith("block_user:"))
@@ -45,13 +44,13 @@ async def cb_block_user(callback: CallbackQuery) -> None:
         await callback.answer("Доступ ограничен.", show_alert=True)
         return
 
-    user_id_raw = (callback.data or "").split(":", 1)[1]
-    user_id_to_block = int(user_id_raw)
+    telegram_id_raw = (callback.data or "").split(":", 1)[1]
+    telegram_id_to_block = int(telegram_id_raw)
 
-    ok = await user_service.block_user_by_id(user_id_to_block)
+    ok = await user_service.block_user_by_telegram_id(telegram_id_to_block)
     await callback.answer("Готово")
     
     if ok:
-        await callback.message.answer(f"Пользователь с ID {user_id_to_block} заблокирован.")
+        await callback.message.answer(f"Пользователь с telegram_id {telegram_id_to_block} заблокирован.")
     else:
-        await callback.message.answer(f"Пользователь с ID {user_id_to_block} не найден.")
+        await callback.message.answer(f"Пользователь с telegram_id {telegram_id_to_block} не найден.")
