@@ -7,7 +7,7 @@ from aiogram.types import Message, CallbackQuery
 
 from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
-from ..common.constants import DB_PATH, YA_TOKEN
+from ..common.constants import DB_PATH, YA_TOKEN, SET_REG_AUTO_APPROVE
 from ..services.permissions_service import PermissionsService
 
 router = Router()
@@ -123,9 +123,17 @@ async def reg_entrance(message: Message, state: FSMContext) -> None:
 
     await state.clear()
 
-    await message.answer(
-        "Спасибо! Ваша заявка принята. Администратор добавит вас в белый список."
-    )
+    # Автоматическое одобрение, если включено
+    if SET_REG_AUTO_APPROVE:
+        ok = await registration_service.approve_pending_registration(telegram_id)
+        if ok:
+            await message.answer("✅ Регистрация завершена! Вам предоставлен доступ.")
+        else:
+            await message.answer("❌ Произошла ошибка при автоматическом одобрении.")
+    else:
+        await message.answer(
+            "Спасибо! Ваша заявка принята. Администратор добавит вас в белый список."
+        )
 
 
 @router.message(Command("cancel"))

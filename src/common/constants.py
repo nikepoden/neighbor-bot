@@ -20,3 +20,4 @@ YA_DB_FILE = os.getenv("YA_DB_FILE", "backup")
 SET_SYNC_DB_ON_EVENT = os.getenv("SET_SYNC_DB_ON_EVENT", "True").lower() == "true"
 SET_SYNC_DB_ON_SCHEDULE = os.getenv("SET_SYNC_DB_ON_SCHEDULE", "False").lower() == "true"
 SET_SYNC_DB_SCHEDULE = int(os.getenv("SET_SYNC_DB_SCHEDULE", "900"))  # По умолчанию 15 минут
+SET_REG_AUTO_APPROVE = os.getenv("SET_REG_AUTO_APPROVE", "False").lower() == "true"
