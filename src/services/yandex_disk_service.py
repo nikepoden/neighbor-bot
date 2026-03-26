@@ -7,22 +7,32 @@ from typing import Optional
 from yadisk import AsyncYaDisk as YaDisk
 
 from ..common.constants import BOT_ID, YA_DB_FILE
+from .change_tracker import ChangeTracker
 
 logger = logging.getLogger("neighbor-bot")
 logger.setLevel(logging.INFO)
 
 
 def yandex_sync_required(sync_service_attr: str = "sync_service"):
-    """Decorator to ensure database sync after method execution."""
+    """Декоратор для автоматической синхронизации с Yandex.Disk после изменения данных."""
     def decorator(func):
         @wraps(func)
         async def wrapper(self, *args, **kwargs):
             try:
-                return await func(self, *args, **kwargs)
+                result = await func(self, *args, **kwargs)
             finally:
-                sync_service = getattr(self, sync_service_attr, None)
-                if sync_service:
-                    await sync_service.sync_to_disk()
+                # Если включен режим синхронизации при каждом изменении
+                if SET_SYNC_DB_ON_EVENT:
+                    sync_service = getattr(self, sync_service_attr, None)
+                    if sync_service:
+                        await sync_service.sync_to_disk()
+                
+                # Если включен режим синхронизации по расписанию - увеличиваем счетчик
+                if SET_SYNC_DB_ON_SCHEDULE:
+                    change_tracker = ChangeTracker()
+                    change_tracker.increment()
+            
+            return result
         return wrapper
     return decorator
 

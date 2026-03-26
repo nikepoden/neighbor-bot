@@ -19,4 +19,4 @@ YA_DB_FILE = os.getenv("YA_DB_FILE", "backup")
 # Settings
 SET_SYNC_DB_ON_EVENT = os.getenv("SET_SYNC_DB_ON_EVENT", "True").lower() == "true"
 SET_SYNC_DB_ON_SCHEDULE = os.getenv("SET_SYNC_DB_ON_SCHEDULE", "False").lower() == "true"
-SET_SYNC_DB_SCHEDULE = os.getenv("SET_SYNC_DB_SCHEDULE", "0 0 * * *")  # Every day at midnight
+SET_SYNC_DB_SCHEDULE = int(os.getenv("SET_SYNC_DB_SCHEDULE", "900"))  # По умолчанию 15 минут

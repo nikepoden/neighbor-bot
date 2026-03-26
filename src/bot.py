@@ -4,11 +4,14 @@ import os
 from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
 from dotenv import load_dotenv
+import signal
+import time
 
-from .commands import start, search, neighbor, registration, super_search
+from .commands import start, search, neighbor, registration, super_search, maintenance
 from .db import Database
 from .common.constants import DB_PATH
 from . import init_db
+from .services.scheduled_sync_service import ScheduledSyncService
 
 load_dotenv()
 
@@ -31,8 +34,23 @@ router.include_router(search.router)
 router.include_router(neighbor.router)
 router.include_router(registration.router)
 router.include_router(super_search.router)
+router.include_router(maintenance.router)
 # Initialize database
 db = Database(DB_PATH)
+
+
+async def graceful_shutdown(sync_service: ScheduledSyncService):
+    """Синхронизация при graceful shutdown."""
+    logger.info("Получен сигнал завершения, выполняем синхронизацию...")
+    
+    if sync_service.change_tracker.has_changes():
+        success = await sync_service.force_sync()
+        if success:
+            logger.info("Синхронизация при завершении завершена успешно")
+        else:
+            logger.error("Синхронизация при завершении не удалась")
+    else:
+        logger.info("Изменений не обнаружено, синхронизация не требуется")
 
 
 async def main() -> None:
@@ -44,7 +62,25 @@ async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
-    await dp.start_polling(bot)
+    
+    
+    # Запуск фоновой синхронизации
+    sync_service = ScheduledSyncService()
+    await sync_service.start()
+    
+    try:
+        await dp.start_polling(bot)
+    except KeyboardInterrupt:
+        logger.info("Получен сигнал KeyboardInterrupt, завершаем работу...")
+    finally:
+        # Останавливаем фоновую синхронизацию
+        await sync_service.stop()
+        
+        # Выполняем финальную синхронизацию
+        await graceful_shutdown(sync_service)
+        
+        await bot.session.close()
+        logger.info("Бот остановлен")
 
 
 if __name__ == "__main__":
