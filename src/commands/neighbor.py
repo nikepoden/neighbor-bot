@@ -25,6 +25,16 @@ class EditNeighborStates(StatesGroup):
     entrance = State()
 
 
+class AddNeighborStates(StatesGroup):
+    """Состояния диалога добавления данных соседа."""
+    fio = State()
+    phone = State()
+    car_number = State()
+    apartment = State()
+    floor = State()
+    entrance = State()
+
+
 def _format_neighbor_data(neighbor: dict) -> str:
     """Форматирует данные соседа для отображения."""
     if not neighbor:
@@ -63,8 +73,8 @@ def _create_edit_keyboard() -> InlineKeyboardMarkup:
     )
 
 @router.message(Command("mydata"))
-async def cmd_mydata(message: Message) -> None:
-    """Показывает данные пользователя о себе."""
+async def cmd_mydata(message: Message, state: FSMContext) -> None:
+    """Показывает данные пользователя о себе или начинает добавление новых данных."""
     permissions_service = PermissionsService(DB_PATH)
     allowed = await permissions_service.is_user_allowed(message.from_user.id)
     if not allowed:
@@ -84,7 +94,10 @@ async def cmd_mydata(message: Message) -> None:
     neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
     
     if not neighbor:
-        await message.answer("Ваши данные не найдены. Обратитесь к администратору для регистрации.")
+        # Начинаем процесс добавления данных
+        await state.clear()
+        await state.set_state(AddNeighborStates.fio)
+        await message.answer("Ваши данные не найдены. Давайте добавим вашу информацию.\nВведите ваше ФИО:")
         return
     
     # Отправляем данные с клавиатурой редактирования
@@ -248,6 +261,119 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
     
     # Возвращаемся к выбору поля для редактирования
     await state.set_state(None)
+
+
+@router.message(AddNeighborStates.fio)
+async def add_fio(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод ФИО при добавлении данных."""
+    fio = message.text.strip()
+    if not fio:
+        await message.answer("ФИО не может быть пустым. Введите ФИО:")
+        return
+    
+    await state.update_data(fio=fio)
+    await state.set_state(AddNeighborStates.phone)
+    await message.answer("Введите телефон:")
+
+
+@router.message(AddNeighborStates.phone)
+async def add_phone(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод телефона при добавлении данных."""
+    phone = message.text.strip()
+    if not phone:
+        await message.answer("Телефон не может быть пустым. Введите телефон:")
+        return
+    
+    await state.update_data(phone=phone)
+    await state.set_state(AddNeighborStates.car_number)
+    await message.answer("Введите номер автомобиля:")
+
+
+@router.message(AddNeighborStates.car_number)
+async def add_car_number(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод номера авто при добавлении данных."""
+    car_number = message.text.strip()
+    if not car_number:
+        await message.answer("Номер авто не может быть пустым. Введите номер автомобиля:")
+        return
+    
+    await state.update_data(car_number=car_number)
+    await state.set_state(AddNeighborStates.apartment)
+    await message.answer("Введите номер квартиры:")
+
+
+@router.message(AddNeighborStates.apartment)
+async def add_apartment(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод номера квартиры при добавлении данных."""
+    apartment = message.text.strip()
+    if not apartment:
+        await message.answer("Номер квартиры не может быть пустым. Введите номер квартиры:")
+        return
+    
+    await state.update_data(apartment=apartment)
+    await state.set_state(AddNeighborStates.floor)
+    await message.answer("Введите этаж (или отправьте 'пропустить'):")
+
+
+@router.message(AddNeighborStates.floor)
+async def add_floor(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод этажа при добавлении данных."""
+    text = message.text.strip()
+    floor = None if text.lower() in {"пропустить", "skip"} else text
+    
+    await state.update_data(floor=floor)
+    await state.set_state(AddNeighborStates.entrance)
+    await message.answer("Введите подъезд (или отправьте 'пропустить'):")
+
+
+@router.message(AddNeighborStates.entrance)
+async def add_entrance(message: Message, state: FSMContext) -> None:
+    """Обрабатывает ввод подъезда при добавлении данных и сохраняет запись."""
+    text = message.text.strip()
+    entrance = None if text.lower() in {"пропустить", "skip"} else text
+    
+    # Получаем все данные из состояния
+    data = await state.get_data()
+    
+    permissions_service = PermissionsService(DB_PATH)
+    allowed = await permissions_service.is_user_allowed(message.from_user.id)
+    if not allowed:
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    neighbor_service = NeighborService(ya_token=YA_TOKEN)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
+    
+    # Получаем user_id по telegram_id
+    user_id = await user_service.add_allowed_user(message.from_user.id)
+    if not user_id:
+        await message.answer("Вы не зарегистрированы в системе.")
+        return
+    
+    # Сохраняем данные
+    success = await neighbor_service.update_neighbor_by_user_id(
+        user_id,
+        fio=data.get("fio"),
+        phone=data.get("phone"),
+        car_number=data.get("car_number"),
+        apartment=data.get("apartment"),
+        floor=data.get("floor"),
+        entrance=entrance
+    )
+    
+    if success:
+        # Получаем сохраненные данные
+        saved_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
+        await message.answer(
+            f"Данные успешно сохранены!\n\n{_format_neighbor_data(saved_neighbor)}",
+            reply_markup=_create_edit_keyboard(),
+            parse_mode="HTML"
+        )
+    else:
+        await message.answer("Произошла ошибка при сохранении данных.")
+    
+    # Очищаем состояние
+    await state.clear()
 
 
 @router.callback_query(F.data.startswith("delete_user:"))
