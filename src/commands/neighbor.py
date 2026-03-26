@@ -95,20 +95,6 @@ async def cmd_mydata(message: Message) -> None:
     )
 
 
-@router.message(Command("editdata"))
-async def cmd_editdata(message: Message, state: FSMContext) -> None:
-    """Начинает процесс редактирования данных."""
-    permissions_service = PermissionsService(DB_PATH)
-    allowed = await permissions_service.is_user_allowed(message.from_user.id)
-    if not allowed:
-        await message.answer("Доступ ограничен. Обратитесь к администратору")
-        return
-
-    await state.clear()
-    await message.answer(
-        "Выберите, что хотите изменить:",
-        reply_markup=_create_edit_keyboard()
-    )
 
 
 @router.callback_query(F.data == "edit_fio")
