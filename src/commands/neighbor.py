@@ -72,9 +72,21 @@ def _create_edit_keyboard() -> InlineKeyboardMarkup:
         ]
     )
 
+
+def _create_add_data_keyboard() -> InlineKeyboardMarkup:
+    """Создает клавиатуру для выбора действия при отсутствии данных."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Добавить данные", callback_data="add_data_yes"),
+                InlineKeyboardButton(text="Не сейчас", callback_data="add_data_no"),
+            ]
+        ]
+    )
+
 @router.message(Command("mydata"))
 async def cmd_mydata(message: Message, state: FSMContext) -> None:
-    """Показывает данные пользователя о себе или начинает добавление новых данных."""
+    """Показывает данные пользователя о себе или предлагает добавить новые данные."""
     permissions_service = PermissionsService(DB_PATH)
     allowed = await permissions_service.is_user_allowed(message.from_user.id)
     if not allowed:
@@ -94,10 +106,12 @@ async def cmd_mydata(message: Message, state: FSMContext) -> None:
     neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
     
     if not neighbor:
-        # Начинаем процесс добавления данных
+        # Предлагаем добавить данные с помощью кнопок
         await state.clear()
-        await state.set_state(AddNeighborStates.fio)
-        await message.answer("Ваши данные не найдены. Давайте добавим вашу информацию.\nВведите ваше ФИО:")
+        await message.answer(
+            "Ваши данные не найдены. Хотите добавить свою информацию?",
+            reply_markup=_create_add_data_keyboard()
+        )
         return
     
     # Отправляем данные с клавиатурой редактирования
@@ -163,6 +177,23 @@ async def cb_edit_done(callback: CallbackQuery, state: FSMContext) -> None:
     """Завершает редактирование."""
     await state.clear()
     await callback.message.answer("Редактирование завершено.")
+    await callback.answer()
+
+
+@router.callback_query(F.data == "add_data_yes")
+async def cb_add_data_yes(callback: CallbackQuery, state: FSMContext) -> None:
+    """Начинает процесс добавления данных."""
+    await state.clear()
+    await state.set_state(AddNeighborStates.fio)
+    await callback.message.answer("Отлично! Давайте добавим вашу информацию.\nВведите ваше ФИО:")
+    await callback.answer()
+
+
+@router.callback_query(F.data == "add_data_no")
+async def cb_add_data_no(callback: CallbackQuery, state: FSMContext) -> None:
+    """Отменяет добавление данных."""
+    await state.clear()
+    await callback.message.answer("Хорошо! Если захотите добавить данные позже, используйте команду /mydata.")
     await callback.answer()
 
 
