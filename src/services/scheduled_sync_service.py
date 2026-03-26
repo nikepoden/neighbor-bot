@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 from datetime import datetime
 from typing import Optional
@@ -6,6 +7,8 @@ from typing import Optional
 from .yandex_disk_service import DatabaseSyncService
 from .change_tracker import ChangeTracker
 from ..common.constants import DB_PATH, YA_TOKEN, SET_SYNC_DB_SCHEDULE
+
+logger = logging.getLogger("neighbor-bot")
 
 class ScheduledSyncService:
     """Сервис для управления синхронизацией по расписанию."""
@@ -50,6 +53,7 @@ class ScheduledSyncService:
                     success = await self.sync_service.sync_to_disk()
                     
                     if success:
+                        self.change_tracker.mark_sync_time()  # Отмечаем время синхронизации
                         self.change_tracker.get_and_reset_count()  # Сбрасываем счетчик
                         logger.info("Синхронизация завершена успешно")
                     else:
@@ -74,7 +78,7 @@ class ScheduledSyncService:
     
     def get_status(self) -> dict:
         """Возвращает статус синхронизации."""
-        changes_count = self.change_tracker.get_and_reset_count()
+        changes_count = self.change_tracker._changes_count  # Не сбрасываем счетчик при получении статуса
         last_sync_time = self.change_tracker.get_last_sync_time()
         
         if last_sync_time:
@@ -85,9 +89,32 @@ class ScheduledSyncService:
         interval_minutes = SET_SYNC_DB_SCHEDULE // 60
         interval_seconds = SET_SYNC_DB_SCHEDULE % 60
         
+        # Рассчитываем время до следующей синхронизации
+        time_until_next_sync = self._calculate_time_until_next_sync()
+        
         return {
             "changes_count": changes_count,
             "last_sync_time": last_sync_str,
             "interval": f"{interval_minutes} мин {interval_seconds} сек",
-            "can_sync_now": self.change_tracker.can_sync_now()
+            "can_sync_now": self.change_tracker.can_sync_now(),
+            "time_until_next_sync": time_until_next_sync
         }
+    
+    def _calculate_time_until_next_sync(self) -> str:
+        """Рассчитывает время до следующей синхронизации."""
+        current_time = time.time()
+        last_sync_time = self.change_tracker.get_last_sync_time()
+        
+        if not last_sync_time:
+            return "Синхронизация не проводилась"
+        
+        time_since_last_sync = current_time - last_sync_time
+        time_until_next = max(0, SET_SYNC_DB_SCHEDULE - time_since_last_sync)
+        
+        if time_until_next <= 0:
+            return "Готово к синхронизации"
+        
+        minutes = int(time_until_next) // 60
+        seconds = int(time_until_next) % 60
+        
+        return f"{minutes} мин {seconds} сек"

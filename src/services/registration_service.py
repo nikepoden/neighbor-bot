@@ -14,6 +14,7 @@ class RegistrationService:
         self.db = RegistrationDB(db_path)
         self.sync_service = DatabaseSyncService(db_path, ya_token)
     
+    @yandex_sync_required()
     async def upsert_pending_registration(
         self,
         telegram_id: int,

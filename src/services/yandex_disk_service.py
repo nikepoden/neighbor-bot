@@ -6,7 +6,7 @@ from typing import Optional
 
 from yadisk import AsyncYaDisk as YaDisk
 
-from ..common.constants import BOT_ID, YA_DB_FILE
+from ..common.constants import BOT_ID, YA_DB_FILE, SET_SYNC_DB_ON_EVENT, SET_SYNC_DB_ON_SCHEDULE
 from .change_tracker import ChangeTracker
 
 logger = logging.getLogger("neighbor-bot")

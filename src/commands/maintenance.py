@@ -1,18 +1,20 @@
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
+import logging
 
-from ..services.user_service import UserService
+from ..services.permissions_service import PermissionsService
 from ..services.scheduled_sync_service import ScheduledSyncService
 from ..common.constants import DB_PATH
 
+logger = logging.getLogger("neighbor-bot")
 router = Router()
 
 @router.message(Command("sync"))
 async def cmd_sync(message: Message):
     """Принудительная синхронизация с Yandex.Disk."""
-    user_service = UserService(DB_PATH)
-    if not await user_service.is_allowed_user(message.from_user.id):
+    permissions_service = PermissionsService(DB_PATH)
+    if not await permissions_service.is_admin_user_id(message.from_user.id):
         await message.answer("У вас нет прав на выполнение этой команды.")
         return
     
@@ -35,8 +37,8 @@ async def cmd_sync(message: Message):
 @router.message(Command("status"))
 async def cmd_status(message: Message):
     """Показать статус изменений, интервал и время последней синхронизации."""
-    user_service = UserService(DB_PATH)
-    if not await user_service.is_allowed_user(message.from_user.id):
+    permissions_service = PermissionsService(DB_PATH)
+    if not await permissions_service.is_admin_user_id(message.from_user.id):
         await message.answer("У вас нет прав на выполнение этой команды.")
         return
     
@@ -46,5 +48,6 @@ async def cmd_status(message: Message):
     await message.answer(
         f"📊 Накоплено изменений: {status['changes_count']}\n"
         f"⏰ Интервал синхронизации: {status['interval']}\n"
-        f"🕒 Последняя синхронизация: {status['last_sync_time']}"
+        f"🕒 Последняя синхронизация: {status['last_sync_time']}\n"
+        f"⏳ До следующей синхронизации: {status['time_until_next_sync']}"
     )
