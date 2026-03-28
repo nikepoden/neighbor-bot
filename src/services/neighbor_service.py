@@ -14,7 +14,7 @@ class NeighborService:
     """Service for neighbor operations."""
     
     def __init__(self, db: Optional[NeighborDB] = None, ya_token: Optional[str] = None, logger=None):
-        self.db = db or NeighborDB(DB_PATH)
+        self.db = db or NeighborDB(DB_PATH, logger=logger)
         self.sync_service = DatabaseSyncService(DB_PATH, ya_token or YA_TOKEN)
         self.logger = logger or logger
     
@@ -30,7 +30,8 @@ class NeighborService:
         entrance: str,
     ) -> bool:
         """Add test data if neighbors table is empty."""
-        return await self.db.add_neighbor_if_empty_test_data(
+        self.logger.info(f"NeighborService: Проверка необходимости добавления тестовых данных для user_id {user_id}")
+        result = await self.db.add_neighbor_if_empty_test_data(
             user_id=user_id,
             fio=fio,
             phone=phone,
@@ -39,19 +40,39 @@ class NeighborService:
             floor=floor,
             entrance=entrance,
         )
+        if result:
+            self.logger.info(f"NeighborService: Тестовые данные успешно добавлены для user_id {user_id}")
+        else:
+            self.logger.info(f"NeighborService: Тестовые данные не добавлены - таблица neighbors уже содержит данные")
+        return result
     
     @yandex_sync_required()
     async def delete_neighbor_by_id(self, neighbor_id: int) -> bool:
         """Delete neighbor by ID."""
-        return await self.db.delete_neighbor_by_id(neighbor_id)
+        self.logger.info(f"NeighborService: Попытка удаления соседа с ID {neighbor_id}")
+        result = await self.db.delete_neighbor_by_id(neighbor_id)
+        if result:
+            self.logger.info(f"NeighborService: Сосед с ID {neighbor_id} успешно удален")
+        else:
+            self.logger.warning(f"NeighborService: Сосед с ID {neighbor_id} не найден для удаления")
+        return result
 
     async def get_all_neighbors(self) -> list:
         """Get all neighbors for debugging."""
-        return await self.db.get_all_neighbors()
+        self.logger.info("NeighborService: Запрос всех соседей для отладки")
+        neighbors = await self.db.get_all_neighbors()
+        self.logger.info(f"NeighborService: Получено {len(neighbors)} записей о соседях")
+        return neighbors
 
     async def get_neighbor_by_user_id(self, user_id: int) -> Optional[dict]:
         """Get neighbor by user_id."""
-        return await self.db.get_neighbor_by_user_id(user_id)
+        self.logger.info(f"NeighborService: Поиск данных о соседе для user_id {user_id}")
+        neighbor = await self.db.get_neighbor_by_user_id(user_id)
+        if neighbor:
+            self.logger.info(f"NeighborService: Найдены данные о соседе для user_id {user_id}")
+        else:
+            self.logger.info(f"NeighborService: Данные о соседе для user_id {user_id} не найдены")
+        return neighbor
 
     @yandex_sync_required()
     async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:

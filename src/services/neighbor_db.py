@@ -26,16 +26,22 @@ class NeighborDB:
         entrance: str,
     ) -> bool:
         """Add test data if neighbors table is empty."""
+        self.logger.info(f"NeighborDB: Проверка необходимости добавления тестовых данных для user_id {user_id}")
+        
         async with aiosqlite.connect(self.db_path) as db:
             async with db.execute("SELECT COUNT(1) FROM neighbors;") as cursor:
                 row = await cursor.fetchone()
                 count = int(row[0]) if row else 0
 
+            self.logger.info(f"NeighborDB: Количество записей в таблице neighbors: {count}")
+            
             if count > 0:
+                self.logger.info(f"NeighborDB: Таблица neighbors уже содержит данные, добавление тестовых данных не требуется")
                 return False
 
             # Normalize FIO for search
             fio_normalized = fio.strip().lower()
+            self.logger.info(f"NeighborDB: Нормализованное ФИО для поиска: '{fio_normalized}'")
             
             await db.execute(
                 """
@@ -45,33 +51,52 @@ class NeighborDB:
                 (user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance),
             )
             await db.commit()
+            self.logger.info(f"NeighborDB: Тестовые данные успешно добавлены для user_id {user_id}")
             return True
 
     async def delete_neighbor_by_id(self, neighbor_id: int) -> bool:
         """Delete neighbor by ID. Returns True if something was deleted."""
+        self.logger.info(f"NeighborDB: Попытка удаления соседа с ID {neighbor_id}")
+        
         async with aiosqlite.connect(self.db_path) as db:
             cursor = await db.execute(
                 "DELETE FROM neighbors WHERE id = ?;",
                 (neighbor_id,),
             )
             await db.commit()
-            return (cursor.rowcount or 0) > 0
+            result = (cursor.rowcount or 0) > 0
+            
+            if result:
+                self.logger.info(f"NeighborDB: Сосед с ID {neighbor_id} успешно удален из базы данных")
+            else:
+                self.logger.warning(f"NeighborDB: Сосед с ID {neighbor_id} не найден в базе данных")
+                
+            return result
 
     async def get_all_neighbors(self) -> List[Dict[str, Any]]:
         """Get all neighbors for debugging."""
+        self.logger.info("NeighborDB: Запрос всех записей о соседях из базы данных")
+        
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
                 "SELECT id, user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance FROM neighbors;"
             ) as cursor:
                 rows = await cursor.fetchall()
+                self.logger.info(f"NeighborDB: Получено {len(rows)} записей о соседях")
+                
                 # Log all users for debugging
                 for i, row in enumerate(rows):
                     self.logger.info(f"DEBUG_USER id={row['id']} user_id={row['user_id']} fio='{row['fio']}' fio_normalized='{row['fio_normalized']}'")
-                return [dict(r) for r in rows]
+                    
+                result = [dict(r) for r in rows]
+                self.logger.info(f"NeighborDB: Подготовлено {len(result)} записей для возврата")
+                return result
 
     async def get_neighbor_by_user_id(self, user_id: int) -> Optional[Dict[str, Any]]:
         """Get neighbor by user_id."""
+        self.logger.info(f"NeighborDB: Поиск данных о соседе для user_id {user_id}")
+        
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
@@ -79,7 +104,16 @@ class NeighborDB:
                 (user_id,),
             ) as cursor:
                 row = await cursor.fetchone()
-                return dict(row) if row else None
+                
+                if row:
+                    result = dict(row)
+                    self.logger.info(f"NeighborDB: Найдены данные о соседе для user_id {user_id}")
+                    self.logger.info(f"NeighborDB: ID записи: {result.get('id')}, ФИО: '{result.get('fio')}'")
+                else:
+                    self.logger.info(f"NeighborDB: Данные о соседе для user_id {user_id} не найдены")
+                    result = None
+                    
+                return result
 
     async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
         """Update neighbor by user_id."""

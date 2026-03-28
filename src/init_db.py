@@ -43,7 +43,7 @@ async def main() -> None:
 
     # Добавляем тестовые данные, если таблица пустая.
     test_car_raw = "A123BC 77"
-    neighbor_service = NeighborService()
+    neighbor_service = NeighborService(logger=logger)
     
     # Сначала добавляем пользователя в allowed_users
     user_service = UserService(DB_PATH)
