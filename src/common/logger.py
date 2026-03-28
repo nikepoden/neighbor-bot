@@ -32,8 +32,8 @@ def setup_logger(
     if format is None:
         format = (
             "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
-            "<level>{level: <8}</level> | "
-            "<level>{message}</level> | "
+            "{level: <8} | "
+            "{message} | "
             "<cyan>{line}</cyan>:<cyan>{function}</cyan>:<cyan>{name}</cyan>"
         )
     
