@@ -74,7 +74,7 @@ class SearchDB:
         sql = """
             SELECT id, fio, phone, car_number, apartment, floor, entrance
             FROM neighbors
-            WHERE lower(trim(fio)) = ?
+            WHERE lower(trim(fio)) = ? 
         """
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row

@@ -10,9 +10,10 @@ from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncSer
 class UserService:
     """Service for user management operations."""
     
-    def __init__(self, db_path: str, ya_token: Optional[str] = None):
-        self.db = UserDB(db_path)
+    def __init__(self, db_path: str, ya_token: Optional[str] = None, logger=None):
+        self.db = UserDB(db_path, logger=logger)
         self.sync_service = DatabaseSyncService(db_path, ya_token or YA_TOKEN)
+        self.logger = logger or logger
     
     @yandex_sync_required()
     async def add_allowed_user(self, telegram_id: int) -> int:

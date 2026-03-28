@@ -8,9 +8,10 @@ from ..common.logger import logger
 class UserDB:
     """Database operations for user management."""
     
-    def __init__(self, db_path: str) -> None:
+    def __init__(self, db_path: str, logger=None) -> None:
         """Initialize the user database."""
         self.db_path = db_path
+        self.logger = logger or logger
 
     async def add_allowed_user(self, telegram_id: int) -> int:
         """Add user to allowed list and return user_id."""
