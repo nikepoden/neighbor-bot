@@ -92,9 +92,10 @@ async def cmd_mydata(message: Message, state: FSMContext) -> None:
     if not allowed:
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
-
-    neighbor_service = NeighborService(ya_token=YA_TOKEN)
-    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
+    
+    from ..bot import logger
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
     # Сначала получаем user_id по telegram_id
     user_id = await user_service.add_allowed_user(message.from_user.id)
@@ -267,8 +268,9 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
 
-    neighbor_service = NeighborService(ya_token=YA_TOKEN)
-    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
+    from ..bot import logger
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
     # Получаем user_id по telegram_id
     user_id = await user_service.add_allowed_user(message.from_user.id)
@@ -372,8 +374,9 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
 
-    neighbor_service = NeighborService(ya_token=YA_TOKEN)
-    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
+    from ..bot import logger
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
     # Получаем user_id по telegram_id
     user_id = await user_service.add_allowed_user(message.from_user.id)

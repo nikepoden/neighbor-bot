@@ -1,4 +1,5 @@
 """Neighbor service for handling neighbor-related business logic."""
+import logging
 from typing import List, Optional
 
 from ..common.utils import normalize_car_input
@@ -12,9 +13,10 @@ from ..common.constants import ADMIN_TELEGRAM_ID
 class NeighborService:
     """Service for neighbor operations."""
     
-    def __init__(self, db: Optional[NeighborDB] = None, ya_token: Optional[str] = None):
+    def __init__(self, db: Optional[NeighborDB] = None, ya_token: Optional[str] = None, logger=None):
         self.db = db or NeighborDB(DB_PATH)
         self.sync_service = DatabaseSyncService(DB_PATH, ya_token or YA_TOKEN)
+        self.logger = logger or logging.getLogger("neighbor-bot")
     
     async def add_neighbor_if_empty_test_data(
         self,
@@ -54,6 +56,16 @@ class NeighborService:
     @yandex_sync_required()
     async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
         """Update neighbor by user_id."""
-        return await self.db.update_neighbor_by_user_id(user_id, **kwargs)
+        self.logger.info(f"NeighborService: Попытка обновления данных для user_id {user_id}: {kwargs}")
+        
+        try:
+            self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id}")
+            result = await self.db.update_neighbor_by_user_id(user_id, **kwargs)
+            self.logger.info(f"NeighborService: Результат обновления данных для user_id {user_id}: {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"NeighborService: Ошибка при обновлении данных для user_id {user_id}: {e}", exc_info=True)
+            self.logger.error(f"NeighborService: Параметры, которые вызвали ошибку: {kwargs}")
+            return False
     
     

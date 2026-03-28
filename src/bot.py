@@ -1,5 +1,15 @@
 import logging
 import os
+import sys
+
+# Настройка логирования
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+    force=True # <--- ОБЯЗАТЕЛЬНО
+)
+logger = logging.getLogger("neighbor-bot")
 
 from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -9,7 +19,7 @@ import time
 
 from .commands import start, search, neighbor, registration, super_search, maintenance
 from .db import Database
-from .common.constants import DB_PATH
+from .common.constants import DB_PATH, YA_TOKEN
 from . import init_db
 from .services.scheduled_sync_service import ScheduledSyncService
 
@@ -19,13 +29,6 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 if not BOT_TOKEN:
     raise RuntimeError("Не задан BOT_TOKEN в переменных окружения или .env файле.")
-
-# Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
-)
-logger = logging.getLogger("neighbor-bot")
 
 # Create main router and include all command routers
 router = Router()

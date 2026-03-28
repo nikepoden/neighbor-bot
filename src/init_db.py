@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import os
+logger = logging.getLogger("neighbor-bot")
+     
 
 from dotenv import load_dotenv
 
@@ -12,11 +14,11 @@ from .services.yandex_disk_service import DatabaseSyncService
 from .common.constants import DB_PATH
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
-)
-logger = logging.getLogger("neighbor-bot")
+#logging.basicConfig(
+#    level=logging.INFO,
+#    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+#)
+#logger = logging.getLogger("neighbor-bot")
 
 load_dotenv()
 

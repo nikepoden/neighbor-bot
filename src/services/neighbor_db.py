@@ -1,4 +1,5 @@
 """Database layer for neighbor operations."""
+import logging
 import re
 from typing import Any, Dict, List, Optional
 import aiosqlite
@@ -7,9 +8,10 @@ import aiosqlite
 class NeighborDB:
     """Database operations for neighbor management."""
     
-    def __init__(self, db_path: str) -> None:
+    def __init__(self, db_path: str, logger=None) -> None:
         """Initialize the neighbor database."""
         self.db_path = db_path
+        self.logger = logger or logging.getLogger("neighbor-bot")
 
     async def add_neighbor_if_empty_test_data(
         self,
@@ -83,6 +85,8 @@ class NeighborDB:
 
     async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
         """Update neighbor by user_id."""
+        self.logger.info(f"NeighborDB: Выполнение SQL запроса для user_id {user_id}: {kwargs}")
+        
         # Build dynamic update query
         fields = []
         values = []
@@ -119,13 +123,30 @@ class NeighborDB:
             values.append(kwargs['entrance'])
         
         if not fields:
+            self.logger.warning(f"NeighborDB: Нет полей для обновления для user_id {user_id}")
             return False
             
         values.append(user_id)  # Add user_id for WHERE clause
         
         query = f"UPDATE neighbors SET {', '.join(fields)} WHERE user_id = ?"
         
+        self.logger.info(f"NeighborDB: SQL запрос: {query}")
+        self.logger.info(f"NeighborDB: Параметры: {values}")
+        
         async with aiosqlite.connect(self.db_path) as db:
-            cursor = await db.execute(query, values)
-            await db.commit()
-            return (cursor.rowcount or 0) > 0
+            try:
+                self.logger.info(f"NeighborDB: Начинаем выполнение SQL запроса для user_id {user_id}")
+                cursor = await db.execute(query, values)
+                self.logger.info(f"NeighborDB: SQL запрос выполнен, ожидаем commit для user_id {user_id}")
+                await db.commit()
+                self.logger.info(f"NeighborDB: Commit выполнен для user_id {user_id}")
+                result = (cursor.rowcount or 0) > 0
+                self.logger.info(f"NeighborDB: SQL запрос выполнен успешно для user_id {user_id}, affected rows: {cursor.rowcount}")
+                if not result:
+                    self.logger.warning(f"NeighborDB: SQL запрос выполнен, но ни одна строка не была обновлена для user_id {user_id}. Возможно, user_id не существует в таблице neighbors.")
+                return result
+            except Exception as e:
+                self.logger.error(f"NeighborDB: Ошибка при выполнении SQL запроса для user_id {user_id}: {e}", exc_info=True)
+                self.logger.error(f"NeighborDB: SQL запрос, который вызвал ошибку: {query}")
+                self.logger.error(f"NeighborDB: Параметры, которые вызвали ошибку: {values}")
+                return False
