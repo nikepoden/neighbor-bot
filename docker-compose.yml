@@ -6,14 +6,21 @@ services:
     environment:
       # Храним БД на volume, чтобы данные сохранялись при перезапусках/пересборках.
       DB_PATH: /app/data/neighbors.db
+      # Путь к логам в контейнере
+      LOG_FILE: /app/logs/app.log
     volumes:
       - neighbor_data:/app/data
       # Монтируем .env внутрь контейнера, чтобы python-dotenv мог прочитать BOT_TOKEN/ADMIN_TELEGRAM_ID.
       - .env:/app/.env:ro
+      # Монтируем директорию логов, чтобы логи сохранялись на хосте
+      - neighbor_logs:/app/logs
     restart: unless-stopped
     command: >
       sh -c "python bot.py"
 
 volumes:
   neighbor_data:
+  neighbor_logs:
+
+
 
