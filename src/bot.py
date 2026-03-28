@@ -6,6 +6,8 @@ from .common.logger import logger
 
 from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import Message, CallbackQuery
+from aiogram.dispatcher.middlewares.base import BaseMiddleware
 from dotenv import load_dotenv
 import signal
 import time
@@ -31,8 +33,30 @@ router.include_router(neighbor.router)
 router.include_router(registration.router)
 router.include_router(super_search.router)
 router.include_router(maintenance.router)
+
 # Initialize database
 db = Database(DB_PATH)
+
+
+# Middleware для логирования всех обращений к боту
+class LoggingMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        """Middleware для логирования всех обращений к боту."""
+        if hasattr(event, 'from_user'):
+            user_info = f"{event.from_user.full_name} (@{event.from_user.username or 'no_username'}, ID: {event.from_user.id})"
+            
+            if hasattr(event, 'text'):
+                message_text = event.text or event.caption or "[не текстовое сообщение]"
+                logger.info(f"Пользователь {user_info} отправил сообщение: '{message_text}'")
+            elif hasattr(event, 'data'):
+                callback_data = event.data or "[no data]"
+                logger.info(f"Пользователь {user_info} нажал кнопку с данными: '{callback_data}'")
+        
+        return await handler(event, data)
+
+
+
+
 
 
 async def graceful_shutdown(sync_service: ScheduledSyncService):
@@ -58,6 +82,11 @@ async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
+    
+    # Добавляем middleware для логирования
+    logging_middleware = LoggingMiddleware()
+    dp.message.middleware(logging_middleware)
+    dp.callback_query.middleware(logging_middleware)
     
     
     # Запуск фоновой синхронизации
