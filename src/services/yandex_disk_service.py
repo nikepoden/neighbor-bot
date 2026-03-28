@@ -1,5 +1,6 @@
 """Service for Yandex.Disk synchronization."""
 import os
+import logging
 from functools import wraps
 from typing import Optional
 
@@ -8,6 +9,41 @@ from yadisk import AsyncYaDisk as YaDisk
 from ..common.constants import BOT_ID, YA_DB_FILE, SET_SYNC_DB_ON_EVENT, SET_SYNC_DB_ON_SCHEDULE
 from ..common.logger import logger
 from .change_tracker import ChangeTracker
+
+# Настройка логирования для yadisk библиотеки
+yadisk_logger = logging.getLogger('yadisk')
+yadisk_logger.setLevel(logging.DEBUG)  # Увеличиваем уровень до DEBUG для максимальной детализации
+
+# Добавляем handler для yadisk логов, чтобы они использовали наш loguru logger
+class LoguruHandler(logging.Handler):
+    def emit(self, record):
+        try:
+            msg = self.format(record)
+            # Всегда логируем сообщения от yadisk, независимо от уровня
+            logger.info(f"YADISK: {msg}")
+        except Exception:
+            self.handleError(record)
+
+yadisk_logger.addHandler(LoguruHandler())
+yadisk_logger.propagate = False
+
+# Также настраиваем логирование для aiohttp (который использует yadisk)
+aiohttp_logger = logging.getLogger('aiohttp')
+aiohttp_logger.setLevel(logging.DEBUG)
+aiohttp_logger.addHandler(LoguruHandler())
+aiohttp_logger.propagate = False
+
+# И для httpx (если используется)
+httpx_logger = logging.getLogger('httpx')
+httpx_logger.setLevel(logging.DEBUG)
+httpx_logger.addHandler(LoguruHandler())
+httpx_logger.propagate = False
+
+# И для urllib3 (если используется)
+urllib3_logger = logging.getLogger('urllib3')
+urllib3_logger.setLevel(logging.DEBUG)
+urllib3_logger.addHandler(LoguruHandler())
+urllib3_logger.propagate = False
 
 
 def yandex_sync_required(sync_service_attr: str = "sync_service"):
