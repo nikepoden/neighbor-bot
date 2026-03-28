@@ -4,6 +4,8 @@ from typing import Any, Dict, List, Optional
 
 import aiosqlite
 
+from ..common.logger import logger
+
 class RegistrationDB:
     """Асинхронный слой доступа к SQLite для регистрации."""
 

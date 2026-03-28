@@ -1,13 +1,12 @@
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
-import logging
 
 from ..services.permissions_service import PermissionsService
 from ..services.scheduled_sync_service import ScheduledSyncService
 from ..common.constants import DB_PATH
+from ..common.logger import logger
 
-logger = logging.getLogger("neighbor-bot")
 router = Router()
 
 @router.message(Command("sync"))

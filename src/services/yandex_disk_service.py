@@ -1,5 +1,4 @@
 """Service for Yandex.Disk synchronization."""
-import logging
 import os
 from functools import wraps
 from typing import Optional
@@ -7,10 +6,8 @@ from typing import Optional
 from yadisk import AsyncYaDisk as YaDisk
 
 from ..common.constants import BOT_ID, YA_DB_FILE, SET_SYNC_DB_ON_EVENT, SET_SYNC_DB_ON_SCHEDULE
+from ..common.logger import logger
 from .change_tracker import ChangeTracker
-
-logger = logging.getLogger("neighbor-bot")
-logger.setLevel(logging.INFO)
 
 
 def yandex_sync_required(sync_service_attr: str = "sync_service"):

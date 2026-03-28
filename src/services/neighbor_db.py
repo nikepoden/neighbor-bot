@@ -1,8 +1,9 @@
 """Database layer for neighbor operations."""
-import logging
 import re
 from typing import Any, Dict, List, Optional
 import aiosqlite
+
+from ..common.logger import logger
 
 
 class NeighborDB:
@@ -11,7 +12,7 @@ class NeighborDB:
     def __init__(self, db_path: str, logger=None) -> None:
         """Initialize the neighbor database."""
         self.db_path = db_path
-        self.logger = logger or logging.getLogger("neighbor-bot")
+        self.logger = logger or logger
 
     async def add_neighbor_if_empty_test_data(
         self,
@@ -58,9 +59,6 @@ class NeighborDB:
 
     async def get_all_neighbors(self) -> List[Dict[str, Any]]:
         """Get all neighbors for debugging."""
-        import logging
-        logger = logging.getLogger("neighbor-bot")
-        
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
@@ -69,7 +67,7 @@ class NeighborDB:
                 rows = await cursor.fetchall()
                 # Log all users for debugging
                 for i, row in enumerate(rows):
-                    logger.info(f"DEBUG_USER id={row['id']} user_id={row['user_id']} fio='{row['fio']}' fio_normalized='{row['fio_normalized']}'")
+                    self.logger.info(f"DEBUG_USER id={row['id']} user_id={row['user_id']} fio='{row['fio']}' fio_normalized='{row['fio_normalized']}'")
                 return [dict(r) for r in rows]
 
     async def get_neighbor_by_user_id(self, user_id: int) -> Optional[Dict[str, Any]]:

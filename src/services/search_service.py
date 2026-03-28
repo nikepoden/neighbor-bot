@@ -5,6 +5,7 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from .search_db import SearchDB
 from ..common.utils import normalize_car_input, normalize_apartment_input, normalize_fio_input
 from ..common.constants import ADMIN_TELEGRAM_ID
+from ..common.logger import logger
 from .permissions_service import PermissionsService
 
 

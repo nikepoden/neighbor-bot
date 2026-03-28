@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 
 import aiosqlite
 from ..common.utils import normalize_fio_input, _car_number_sql_normalized_expr
+from ..common.logger import logger
 
 
 class SearchDB:

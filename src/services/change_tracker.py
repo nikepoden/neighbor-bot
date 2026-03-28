@@ -1,5 +1,7 @@
-import time
 from datetime import datetime
+import time
+
+from ..common.logger import logger
 
 class ChangeTracker:
     _instance = None

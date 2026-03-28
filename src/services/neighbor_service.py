@@ -1,9 +1,9 @@
 """Neighbor service for handling neighbor-related business logic."""
-import logging
 from typing import List, Optional
 
 from ..common.utils import normalize_car_input
 from ..common.constants import YA_TOKEN, DB_PATH
+from ..common.logger import logger
 from ..services.neighbor_db import NeighborDB
 from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncService
 from ..common.utils import format_pending_item
@@ -16,7 +16,7 @@ class NeighborService:
     def __init__(self, db: Optional[NeighborDB] = None, ya_token: Optional[str] = None, logger=None):
         self.db = db or NeighborDB(DB_PATH)
         self.sync_service = DatabaseSyncService(DB_PATH, ya_token or YA_TOKEN)
-        self.logger = logger or logging.getLogger("neighbor-bot")
+        self.logger = logger or logger
     
     async def add_neighbor_if_empty_test_data(
         self,

@@ -10,7 +10,7 @@ from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH, YA_TOKEN
-
+from ..common.logger import logger
 
 router = Router()
 
@@ -93,7 +93,6 @@ async def cmd_mydata(message: Message, state: FSMContext) -> None:
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
     
-    from ..bot import logger
     neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
     user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
@@ -268,7 +267,6 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
 
-    from ..bot import logger
     neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
     user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
@@ -374,7 +372,6 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
         await message.answer("Доступ ограничен. Обратитесь к администратору")
         return
 
-    from ..bot import logger
     neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
     user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     
@@ -413,7 +410,7 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
 @router.callback_query(F.data.startswith("delete_user:"))
 async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
-    neighbor_service = NeighborService(ya_token=YA_TOKEN)
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):
@@ -435,7 +432,7 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("block_user:"))
 async def cb_block_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Заблокировать' на пользователе."""
-    user_service = UserService(DB_PATH, ya_token=YA_TOKEN)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
     user_id = callback.from_user.id
     permissions_service = PermissionsService()
     if not await permissions_service.is_admin_user_id(user_id):
@@ -452,3 +449,5 @@ async def cb_block_user(callback: CallbackQuery) -> None:
         await callback.message.answer(f"Пользователь с telegram_id {telegram_id_to_block} заблокирован.")
     else:
         await callback.message.answer(f"Пользователь с telegram_id {telegram_id_to_block} не найден.")
+
+

@@ -2,6 +2,8 @@
 import aiosqlite
 from typing import Optional
 
+from ..common.logger import logger
+
 
 class UserDB:
     """Database operations for user management."""

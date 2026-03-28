@@ -5,6 +5,7 @@ from aiogram.types import Message
 
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
+from ..common.logger import logger
 
 router = Router()
 

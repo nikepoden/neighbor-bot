@@ -1,7 +1,8 @@
 import asyncio
-import logging
 import os
-logger = logging.getLogger("neighbor-bot")
+
+# Импортируем loguru logger
+from .common.logger import logger
      
 
 from dotenv import load_dotenv

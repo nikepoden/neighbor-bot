@@ -3,6 +3,7 @@ from typing import Optional
 
 from ..services.permissions_db import PermissionsDB
 from ..common.constants import ADMIN_TELEGRAM_ID
+from ..common.logger import logger
 
 
 class PermissionsService:

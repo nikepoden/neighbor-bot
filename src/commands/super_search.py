@@ -7,6 +7,7 @@ from ..common.utils import parse_command_arg, format_neighbors_list
 from ..services.search_service import SearchService
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
+from ..common.logger import logger
 
 router = Router()
 

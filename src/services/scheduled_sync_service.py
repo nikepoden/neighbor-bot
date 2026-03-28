@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import time
 from datetime import datetime
 from typing import Optional
@@ -7,8 +6,7 @@ from typing import Optional
 from .yandex_disk_service import DatabaseSyncService
 from .change_tracker import ChangeTracker
 from ..common.constants import DB_PATH, YA_TOKEN, SET_SYNC_DB_SCHEDULE
-
-logger = logging.getLogger("neighbor-bot")
+from ..common.logger import logger
 
 class ScheduledSyncService:
     """Сервис для управления синхронизацией по расписанию."""

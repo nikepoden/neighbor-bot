@@ -2,6 +2,7 @@
 from typing import Optional
 
 from ..common.constants import YA_TOKEN
+from ..common.logger import logger
 from ..services.user_db import UserDB
 from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncService
 

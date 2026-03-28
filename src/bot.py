@@ -1,15 +1,8 @@
-import logging
 import os
 import sys
 
-# Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
-    force=True # <--- ОБЯЗАТЕЛЬНО
-)
-logger = logging.getLogger("neighbor-bot")
+# Импортируем loguru logger
+from .common.logger import logger
 
 from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage

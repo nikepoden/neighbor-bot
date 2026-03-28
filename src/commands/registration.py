@@ -9,6 +9,7 @@ from ..services.user_service import UserService
 from ..services.registration_service import RegistrationService
 from ..common.constants import DB_PATH, YA_TOKEN, SET_REG_AUTO_APPROVE
 from ..services.permissions_service import PermissionsService
+from ..common.logger import logger
 
 router = Router()
 
