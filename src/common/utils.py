@@ -20,6 +20,16 @@ def normalize_fio_input(value: str) -> str:
     return (value or "").strip().lower()
 
 
+def normalize_floor_input(value: str) -> str:
+    """Нормализует этаж для поиска: trim и приведение к нижнему регистру."""
+    return (value or "").strip().lower()
+
+
+def normalize_entrance_input(value: str) -> str:
+    """Нормализует подъезд для поиска: trim и приведение к нижнему регистру."""
+    return (value or "").strip().lower()
+
+
 def _car_number_sql_normalized_expr(column_name: str = "car_number") -> str:
     """Формирует SQL-выражение для нормализации stored-номера авто (lower + удаление пробелов/переводов)."""
     # SQLite позволяет вкладывать REPLACE.
