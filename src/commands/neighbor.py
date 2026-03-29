@@ -12,6 +12,7 @@ from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH, YA_TOKEN
 from ..common.logger import logger
 from ..common.utils import format_search_result
+from ..common.validation import validate_fio, validate_phone, validate_car_number, validate_apartment, validate_floor, validate_entrance
 
 router = Router()
 
@@ -254,8 +255,11 @@ async def cb_add_data_no(callback: CallbackQuery, state: FSMContext) -> None:
 async def edit_fio(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового ФИО."""
     fio = message.text.strip()
-    if not fio:
-        await message.answer("ФИО не может быть пустым. Введите ФИО:")
+    
+    # Валидация ФИО
+    error = validate_fio(fio)
+    if error:
+        await message.answer(f"{error}\nВведите ФИО:")
         return
     
     await _update_user_data(message, state, fio=fio)
@@ -265,8 +269,11 @@ async def edit_fio(message: Message, state: FSMContext) -> None:
 async def edit_phone(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового телефона."""
     phone = message.text.strip()
-    if not phone:
-        await message.answer("Телефон не может быть пустым. Введите телефон:")
+    
+    # Валидация телефона
+    error = validate_phone(phone)
+    if error:
+        await message.answer(f"{error}\nВведите телефон:")
         return
     
     await _update_user_data(message, state, phone=phone)
@@ -276,8 +283,11 @@ async def edit_phone(message: Message, state: FSMContext) -> None:
 async def edit_car_number(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового номера авто."""
     car_number = message.text.strip()
-    if not car_number:
-        await message.answer("Номер авто не может быть пустым. Введите номер автомобиля:")
+    
+    # Валидация номера авто
+    error = validate_car_number(car_number)
+    if error:
+        await message.answer(f"{error}\nВведите номер автомобиля:")
         return
     
     await _update_user_data(message, state, car_number=car_number)
@@ -287,8 +297,11 @@ async def edit_car_number(message: Message, state: FSMContext) -> None:
 async def edit_apartment(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового номера квартиры."""
     apartment = message.text.strip()
-    if not apartment:
-        await message.answer("Номер квартиры не может быть пустым. Введите номер квартиры:")
+    
+    # Валидация номера квартиры
+    error = validate_apartment(apartment)
+    if error:
+        await message.answer(f"{error}\nВведите номер квартиры:")
         return
     
     await _update_user_data(message, state, apartment=apartment)
@@ -298,18 +311,38 @@ async def edit_apartment(message: Message, state: FSMContext) -> None:
 async def edit_floor(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового этажа."""
     text = message.text.strip()
-    floor = None if text.lower() in {"пропустить", "skip"} else text
     
-    await _update_user_data(message, state, floor=floor)
+    # Проверка на пропуск
+    if text.lower() in {"пропустить", "skip"}:
+        await _update_user_data(message, state, floor=None)
+        return
+    
+    # Валидация этажа
+    error = validate_floor(text)
+    if error:
+        await message.answer(f"{error}\nВведите этаж (или отправьте 'пропустить'):")
+        return
+    
+    await _update_user_data(message, state, floor=text)
 
 
 @router.message(EditNeighborStates.entrance)
 async def edit_entrance(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод нового подъезда."""
     text = message.text.strip()
-    entrance = None if text.lower() in {"пропустить", "skip"} else text
     
-    await _update_user_data(message, state, entrance=entrance)
+    # Проверка на пропуск
+    if text.lower() in {"пропустить", "skip"}:
+        await _update_user_data(message, state, entrance=None)
+        return
+    
+    # Валидация подъезда
+    error = validate_entrance(text)
+    if error:
+        await message.answer(f"{error}\nВведите подъезд (или отправьте 'пропустить'):")
+        return
+    
+    await _update_user_data(message, state, entrance=text)
 
 
 async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> None:
@@ -351,8 +384,11 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
 async def add_fio(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод ФИО при добавлении данных."""
     fio = message.text.strip()
-    if not fio:
-        await message.answer("ФИО не может быть пустым. Введите ФИО:")
+    
+    # Валидация ФИО
+    error = validate_fio(fio)
+    if error:
+        await message.answer(f"{error}\nВведите ФИО:")
         return
     
     await state.update_data(fio=fio)
@@ -364,8 +400,11 @@ async def add_fio(message: Message, state: FSMContext) -> None:
 async def add_phone(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод телефона при добавлении данных."""
     phone = message.text.strip()
-    if not phone:
-        await message.answer("Телефон не может быть пустым. Введите телефон:")
+    
+    # Валидация телефона
+    error = validate_phone(phone)
+    if error:
+        await message.answer(f"{error}\nВведите телефон:")
         return
     
     await state.update_data(phone=phone)
@@ -377,8 +416,11 @@ async def add_phone(message: Message, state: FSMContext) -> None:
 async def add_car_number(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод номера авто при добавлении данных."""
     car_number = message.text.strip()
-    if not car_number:
-        await message.answer("Номер авто не может быть пустым. Введите номер автомобиля:")
+    
+    # Валидация номера авто
+    error = validate_car_number(car_number)
+    if error:
+        await message.answer(f"{error}\nВведите номер автомобиля:")
         return
     
     await state.update_data(car_number=car_number)
@@ -390,8 +432,11 @@ async def add_car_number(message: Message, state: FSMContext) -> None:
 async def add_apartment(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод номера квартиры при добавлении данных."""
     apartment = message.text.strip()
-    if not apartment:
-        await message.answer("Номер квартиры не может быть пустым. Введите номер квартиры:")
+    
+    # Валидация номера квартиры
+    error = validate_apartment(apartment)
+    if error:
+        await message.answer(f"{error}\nВведите номер квартиры:")
         return
     
     await state.update_data(apartment=apartment)
@@ -403,9 +448,21 @@ async def add_apartment(message: Message, state: FSMContext) -> None:
 async def add_floor(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод этажа при добавлении данных."""
     text = message.text.strip()
-    floor = None if text.lower() in {"пропустить", "skip"} else text
     
-    await state.update_data(floor=floor)
+    # Проверка на пропуск
+    if text.lower() in {"пропустить", "skip"}:
+        await state.update_data(floor=None)
+        await state.set_state(AddNeighborStates.entrance)
+        await message.answer("Введите подъезд (или отправьте 'пропустить'):")
+        return
+    
+    # Валидация этажа
+    error = validate_floor(text)
+    if error:
+        await message.answer(f"{error}\nВведите этаж (или отправьте 'пропустить'):")
+        return
+    
+    await state.update_data(floor=text)
     await state.set_state(AddNeighborStates.entrance)
     await message.answer("Введите подъезд (или отправьте 'пропустить'):")
 
@@ -414,7 +471,17 @@ async def add_floor(message: Message, state: FSMContext) -> None:
 async def add_entrance(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод подъезда при добавлении данных и сохраняет запись."""
     text = message.text.strip()
-    entrance = None if text.lower() in {"пропустить", "skip"} else text
+    
+    # Проверка на пропуск
+    if text.lower() in {"пропустить", "skip"}:
+        entrance = None
+    else:
+        # Валидация подъезда
+        error = validate_entrance(text)
+        if error:
+            await message.answer(f"{error}\nВведите подъезд (или отправьте 'пропустить'):")
+            return
+        entrance = text
     
     # Получаем все данные из состояния
     data = await state.get_data()
