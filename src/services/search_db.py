@@ -66,18 +66,36 @@ class SearchDB:
                 return [dict(r) for r in rows]
     
     async def find_neighbors_by_fio(self, fio_input: str) -> List[Dict[str, Any]]:
-        """Ищет жильцов по ФИО (с учетом пробелов/регистра)."""
-        normalized = fio_input
-        if not normalized:
+        """Ищет жильцов по ФИО (используя fio_normalized для поиска по вхождению)."""
+        if not fio_input:
             return []
 
-        sql = """
-            SELECT id, fio, phone, car_number, apartment, floor, entrance
-            FROM neighbors
-            WHERE lower(trim(fio)) = ? 
-        """
+        # Нормализуем ввод для поиска по fio_normalized
+        search_term = fio_input
+        
+        # Проверяем длину ввода для частичного поиска
+        min_partial_len = 3
+
+        if len(search_term) < min_partial_len:
+            # Точный поиск для коротких запросов
+            sql = """
+                SELECT id, fio, phone, car_number, apartment, floor, entrance
+                FROM neighbors
+                WHERE fio_normalized = ? 
+            """
+            params = (search_term,)
+        else:
+            # Поиск по вхождению для длинных запросов
+            sql = """
+                SELECT id, fio, phone, car_number, apartment, floor, entrance
+                FROM neighbors
+                WHERE fio_normalized = ?
+                   OR fio_normalized LIKE '%' || ? || '%'
+            """
+            params = (search_term, search_term)
+
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
-            async with db.execute(sql, (normalized,)) as cursor:
+            async with db.execute(sql, params) as cursor:
                 rows = await cursor.fetchall()
                 return [dict(r) for r in rows]
