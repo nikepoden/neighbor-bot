@@ -31,7 +31,7 @@ router.include_router(start.router)
 router.include_router(search.router)
 router.include_router(neighbor.router)
 router.include_router(registration.router)
-router.include_router(super_search.router)
+#router.include_router(super_search.router)
 router.include_router(maintenance.router)
 
 # Initialize database
