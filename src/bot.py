@@ -6,7 +6,7 @@ from .common.logger import logger
 
 from aiogram import Bot, Dispatcher, Router
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message, CallbackQuery, BotCommand, BotCommandScopeDefault
 from aiogram.dispatcher.middlewares.base import BaseMiddleware
 from dotenv import load_dotenv
 import signal
@@ -59,6 +59,25 @@ class LoggingMiddleware(BaseMiddleware):
 
 
 
+async def set_main_menu(bot: Bot):
+    """Устанавливает главное меню бота (синяя кнопка Menu в Telegram).
+    
+    Команды обновляются у пользователей автоматически при следующем взаимодействии
+    с ботом (не нужно перезаходить в бота). Обновление происходит в течение
+    нескольких секунд после вызова set_my_commands.
+    """
+    main_menu_commands = [
+        BotCommand(command="/car", description="Найти соседа по авто"),
+        BotCommand(command="/fio", description="Найти соседа по имени"),
+        BotCommand(command="/apt", description="Найти соседа по номеру квартиры"),
+        BotCommand(command="/start", description="Запустить бота / Регистрация"),
+        BotCommand(command="/mydata", description="Мои данные (профиль)"),
+    ]
+    
+    await bot.set_my_commands(main_menu_commands, scope=BotCommandScopeDefault())
+    logger.info("Главное меню бота успешно установлено")
+
+
 async def graceful_shutdown(sync_service: ScheduledSyncService):
     """Синхронизация при graceful shutdown."""
     logger.info("Получен сигнал завершения, выполняем синхронизацию...")
@@ -88,6 +107,9 @@ async def main() -> None:
     dp.message.middleware(logging_middleware)
     dp.callback_query.middleware(logging_middleware)
     
+    # Устанавливаем главное меню бота (синяя кнопка Menu)
+    # Команды обновляются у пользователей автоматически при следующем взаимодействии с ботом
+    await set_main_menu(bot)
     
     # Запуск фоновой синхронизации
     sync_service = ScheduledSyncService()
