@@ -110,11 +110,11 @@ async def btn_find_by_fio(message: Message, state: FSMContext) -> None:
 
 
 @router.message(F.text == ButtonNames.MY_DATA)
-async def btn_my_data(message: Message) -> None:
+async def btn_my_data(message: Message, state: FSMContext) -> None:
     """Обрабатывает нажатие кнопки 'Мои данные'."""
     # Импортируем здесь, чтобы избежать циклических импортов
     from .neighbor import cmd_mydata
-    await cmd_mydata(message, state=None)
+    await cmd_mydata(message, state)
 
 
 @router.message(SearchStates.waiting_for_search_query)
