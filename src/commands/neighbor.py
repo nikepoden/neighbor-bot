@@ -218,22 +218,29 @@ async def cb_skip_field(callback: CallbackQuery, state: FSMContext) -> None:
         # Режим добавления - сохраняем пустое значение и переходим к следующему полю
         await state.update_data(**{field: ""})
         
-        # Определяем следующее состояние
+        # Определяем следующее состояние и клавиатуру
         next_state_map = {
-            "phone": AddNeighborStates.car_number,
-            "car_number": AddNeighborStates.apartment,
+            "phone": (AddNeighborStates.car_number, "car_number"),
+            "car_number": (AddNeighborStates.apartment, "apartment"),
         }
         next_message_map = {
             "phone": "Введите номер автомобиля:",
             "car_number": "Введите номер квартиры:",
         }
         
-        next_state = next_state_map.get(field)
+        next_state, next_field = next_state_map.get(field, (None, None))
         next_message = next_message_map.get(field)
         
-        if next_state:
+        if next_state and next_message:
             await state.set_state(next_state)
-            await callback.message.answer(next_message)
+            # Всегда показываем клавиатуру с кнопкой "Пропустить" для полей, которые можно пропустить
+            if next_field in ["phone", "car_number"]:
+                await callback.message.answer(
+                    next_message,
+                    reply_markup=_create_input_keyboard(next_field, mode="add")
+                )
+            else:
+                await callback.message.answer(next_message)
     
     await callback.answer()
 
@@ -383,7 +390,10 @@ async def edit_phone(message: Message, state: FSMContext) -> None:
     # Валидация телефона
     error = validate_phone(phone)
     if error:
-        await message.answer(f"{error}\nВведите телефон:")
+        await message.answer(
+            f"{error}\nВведите телефон:",
+            reply_markup=_create_input_keyboard("phone", mode="edit")
+        )
         return
     
     await _update_user_data(message, state, phone=phone)
@@ -397,7 +407,10 @@ async def edit_car_number(message: Message, state: FSMContext) -> None:
     # Валидация номера авто
     error = validate_car_number(car_number)
     if error:
-        await message.answer(f"{error}\nВведите номер автомобиля:")
+        await message.answer(
+            f"{error}\nВведите номер автомобиля:",
+            reply_markup=_create_input_keyboard("car_number", mode="edit")
+        )
         return
     
     await _update_user_data(message, state, car_number=car_number)
@@ -517,7 +530,10 @@ async def add_phone(message: Message, state: FSMContext) -> None:
     # Валидация телефона
     error = validate_phone(phone)
     if error:
-        await message.answer(f"{error}\nВведите телефон:")
+        await message.answer(
+            f"{error}\nВведите телефон:",
+            reply_markup=_create_input_keyboard("phone", mode="add")
+        )
         return
     
     await state.update_data(phone=phone)
