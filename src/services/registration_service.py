@@ -4,6 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 
 from .registration_db import RegistrationDB
+from .neighbor_service import NeighborService
 from ..common.utils import normalize_fio_input, format_pending_item
 from ..common.logger import logger
 from ..services.yandex_disk_service import DatabaseSyncService, yandex_sync_required
@@ -14,6 +15,7 @@ class RegistrationService:
     def __init__(self, db_path: str, ya_token: Optional[str] = None):
         self.db = RegistrationDB(db_path)
         self.sync_service = DatabaseSyncService(db_path, ya_token)
+        self.neighbor_service = NeighborService(db=db_path, ya_token=ya_token, logger=logger)
     
     @yandex_sync_required()
     async def upsert_pending_registration(
@@ -27,17 +29,25 @@ class RegistrationService:
         entrance: Optional[str] = None,
     ) -> None:
         """Save/update pending registration."""
-        fio_normalized = normalize_fio_input(fio) if fio else None
+        # Подготавливаем данные для вставки в базу данных через neighbor_service
+        neighbor_data = self.neighbor_service.prepare_neighbor_data(
+            fio or '',
+            phone or '',
+            car_number or '',
+            apartment or '',
+            floor or '',
+            entrance or ''
+        )
         
         await self.db.upsert_pending_registration(
             telegram_id=telegram_id,
-            fio=fio,
-            fio_normalized=fio_normalized,
-            phone=phone,
-            car_number=car_number,
-            apartment=apartment,
-            floor=floor,
-            entrance=entrance,
+            fio=neighbor_data['fio'],
+            fio_normalized=neighbor_data['fio_normalized'],
+            phone=neighbor_data['phone'],
+            car_number=neighbor_data['car_number'],
+            apartment=neighbor_data['apartment'],
+            floor=neighbor_data['floor'],
+            entrance=neighbor_data['entrance'],
         )
     @yandex_sync_required()
     async def approve_pending_registration(self, telegram_id: int) -> bool:

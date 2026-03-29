@@ -115,44 +115,42 @@ class NeighborDB:
                     
                 return result
 
-    async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
+    async def update_neighbor_by_user_id(self, neighbor: dict) -> bool:
         """Update neighbor by user_id."""
-        self.logger.info(f"NeighborDB: Выполнение SQL запроса для user_id {user_id}: {kwargs}")
+        user_id = neighbor.get('user_id')
+        self.logger.info(f"NeighborDB: Выполнение SQL запроса для user_id {user_id}: {neighbor}")
         
         # Build dynamic update query
         fields = []
         values = []
         
-        if 'fio' in kwargs:
+        if 'fio' in neighbor:
             fields.append("fio = ?")
-            values.append(kwargs['fio'])
-            if 'fio_normalized' not in kwargs:
-                fields.append("fio_normalized = ?")
-                values.append(kwargs['fio'].strip().lower())
+            values.append(neighbor['fio'])
         
-        if 'fio_normalized' in kwargs:
+        if 'fio_normalized' in neighbor:
             fields.append("fio_normalized = ?")
-            values.append(kwargs['fio_normalized'])
+            values.append(neighbor['fio_normalized'])
             
-        if 'phone' in kwargs:
+        if 'phone' in neighbor:
             fields.append("phone = ?")
-            values.append(kwargs['phone'])
+            values.append(neighbor['phone'])
             
-        if 'car_number' in kwargs:
+        if 'car_number' in neighbor:
             fields.append("car_number = ?")
-            values.append(kwargs['car_number'])
+            values.append(neighbor['car_number'])
             
-        if 'apartment' in kwargs:
+        if 'apartment' in neighbor:
             fields.append("apartment = ?")
-            values.append(kwargs['apartment'])
+            values.append(neighbor['apartment'])
             
-        if 'floor' in kwargs:
+        if 'floor' in neighbor:
             fields.append("floor = ?")
-            values.append(kwargs['floor'])
+            values.append(neighbor['floor'])
             
-        if 'entrance' in kwargs:
+        if 'entrance' in neighbor:
             fields.append("entrance = ?")
-            values.append(kwargs['entrance'])
+            values.append(neighbor['entrance'])
         
         if not fields:
             self.logger.warning(f"NeighborDB: Нет полей для обновления для user_id {user_id}")
@@ -181,4 +179,31 @@ class NeighborDB:
                 self.logger.error(f"NeighborDB: Ошибка при выполнении SQL запроса для user_id {user_id}: {e}", exc_info=True)
                 self.logger.error(f"NeighborDB: SQL запрос, который вызвал ошибку: {query}")
                 self.logger.error(f"NeighborDB: Параметры, которые вызвали ошибку: {values}")
+                return False
+
+    async def add_neighbor(self, user_id: int, fio: str, fio_normalized: str, phone: str, car_number: str, apartment: str, floor: str, entrance: str) -> bool:
+        """Add new neighbor to the database."""
+        self.logger.info(f"NeighborDB: Попытка добавления нового соседа для user_id {user_id}: {fio}, {fio_normalized}, {phone}, {car_number}, {apartment}, {floor}, {entrance}")
+        async with aiosqlite.connect(self.db_path) as db:
+            try:
+                # Проверяем, существует ли уже запись с таким user_id
+                async with db.execute("SELECT user_id FROM neighbors WHERE user_id = ?", (user_id,)) as cursor:
+                    existing = await cursor.fetchone()
+                    if existing:
+                        self.logger.warning(f"NeighborDB: Запись для user_id {user_id} уже существует, добавление невозможно")
+                        return False
+                
+                # Добавляем новую запись
+                await db.execute(
+                    """
+                    INSERT INTO neighbors (user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance),
+                )
+                await db.commit()
+                self.logger.info(f"NeighborDB: Новый сосед успешно добавлен для user_id {user_id}")
+                return True
+            except Exception as e:
+                self.logger.error(f"NeighborDB: Ошибка при добавлении нового соседа для user_id {user_id}: {e}", exc_info=True)
                 return False

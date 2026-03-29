@@ -80,13 +80,80 @@ class NeighborService:
         self.logger.info(f"NeighborService: Попытка обновления данных для user_id {user_id}: {kwargs}")
         
         try:
-            self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id}")
-            result = await self.db.update_neighbor_by_user_id(user_id, **kwargs)
+            # Подготавливаем все данные для нормализации
+            neighbor_data = self.prepare_neighbor_data(
+                kwargs.get('fio', ''),
+                kwargs.get('phone', ''),
+                kwargs.get('car_number', ''),
+                kwargs.get('apartment', ''),
+                kwargs.get('floor', ''),
+                kwargs.get('entrance', '')
+            )
+            
+            # Создаем объект для обновления только с теми полями, которые были переданы в kwargs
+            update_data = {'user_id': user_id}
+            for field in kwargs.keys():
+                if field in neighbor_data:
+                    update_data[field] = neighbor_data[field]
+            
+            self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id} с нормализованными данными: {update_data}")
+            result = await self.db.update_neighbor_by_user_id(update_data)
             self.logger.info(f"NeighborService: Результат обновления данных для user_id {user_id}: {result}")
             return result
         except Exception as e:
             self.logger.error(f"NeighborService: Ошибка при обновлении данных для user_id {user_id}: {e}", exc_info=True)
-            self.logger.error(f"NeighborService: Параметры, которые вызвали ошибку: {kwargs}")
+            self.logger.error(f"NeighborService: Параметры, которые вызвали ошибку: user_id={user_id}, kwargs={kwargs}")
+            return False
+
+    def prepare_neighbor_data(self, fio: str, phone: str, car_number: str, apartment: str, floor: str, entrance: str) -> dict:
+        """Prepare neighbor data for database insertion - normalize all fields."""
+        self.logger.info(f"NeighborService: Подготовка данных о соседе для вставки в базу данных - нормализация всех полей")
+        
+        # Нормализация ФИО
+        normalized_fio = fio.strip().lower()
+        self.logger.info(f"NeighborService: Нормализованное ФИО: {normalized_fio}")
+        
+        # Подготовка всех данных для вставки в базу данных
+        neighbor_data = {
+            'fio': fio.strip().title(),  # Оригинальное ФИО для отображения
+            'fio_normalized': normalized_fio,  # Нормализованное ФИО для поиска
+            'phone': phone,
+            'car_number': car_number,
+            'apartment': apartment,
+            'floor': floor,
+            'entrance': entrance
+        }
+        
+        self.logger.info(f"NeighborService: Подготовленные данные для вставки в базу данных: {neighbor_data}")
+        return neighbor_data
+
+    @yandex_sync_required()
+    async def add_neighbor(self, user_id: int, fio: str, phone: str, car_number: str, apartment: str, floor: str, entrance: str) -> bool:
+        """Add new neighbor to the database."""
+        self.logger.info(f"NeighborService: Попытка добавления нового соседа для user_id {user_id}: {fio}, {phone}, {car_number}, {apartment}, {floor}, {entrance}")
+        
+        try:
+            # Подготавливаем данные для вставки в базу данных
+            neighbor_data = self.prepare_neighbor_data(fio, phone, car_number, apartment, floor, entrance)
+            
+            # Вызываем метод добавления в базу данных
+            self.logger.info(f"NeighborService: Вызываем db.add_neighbor для user_id {user_id}")
+            result = await self.db.add_neighbor(
+                user_id, 
+                neighbor_data['fio'], 
+                neighbor_data['fio_normalized'],
+                neighbor_data['phone'], 
+                neighbor_data['car_number'], 
+                neighbor_data['apartment'], 
+                neighbor_data['floor'], 
+                neighbor_data['entrance']
+            )
+            self.logger.info(f"NeighborService: Результат добавления нового соседа для user_id {user_id}: {result}")
+            return result
+            
+        except Exception as e:
+            self.logger.error(f"NeighborService: Ошибка при добавлении нового соседа для user_id {user_id}: {e}", exc_info=True)
+            self.logger.error(f"NeighborService: Параметры, которые вызвали ошибку: user_id={user_id}, fio={fio}, phone={phone}, car_number={car_number}, apartment={apartment}, floor={floor}, entrance={entrance}")
             return False
     
     
