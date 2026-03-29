@@ -74,6 +74,27 @@ def _create_add_data_keyboard() -> InlineKeyboardMarkup:
         ]
     )
 
+
+def _create_phone_input_keyboard(mode: str = "add") -> InlineKeyboardMarkup:
+    """Создает клавиатуру для ввода телефона с кнопками пропуска/отмены."""
+    if mode == "edit":
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="Пустое значение", callback_data="skip_phone"),
+                    InlineKeyboardButton(text="Отмена", callback_data="cancel_edit"),
+                ]
+            ]
+        )
+    else:  # add mode
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="Пропустить", callback_data="skip_phone"),
+                ]
+            ]
+        )
+
 @router.message(Command("mydata"))
 async def cmd_mydata(message: Message, state: FSMContext) -> None:
     """Показывает данные пользователя о себе или предлагает добавить новые данные."""
@@ -126,7 +147,64 @@ async def cb_edit_fio(callback: CallbackQuery, state: FSMContext) -> None:
 async def cb_edit_phone(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает редактирование телефона."""
     await state.set_state(EditNeighborStates.phone)
-    await callback.message.answer("Введите новый телефон:")
+    await callback.message.answer(
+        "Введите новый телефон:",
+        reply_markup=_create_phone_input_keyboard(mode="edit")
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data == "skip_phone")
+async def cb_skip_phone(callback: CallbackQuery, state: FSMContext) -> None:
+    """Пропускает ввод телефона."""
+    current_state = await state.get_state()
+    
+    if current_state == EditNeighborStates.phone:
+        # Режим редактирования - обновляем данные с пустым телефоном
+        permissions_service = PermissionsService(DB_PATH)
+        allowed = await permissions_service.is_user_allowed(callback.from_user.id)
+        if not allowed:
+            await callback.answer("Доступ ограничен.", show_alert=True)
+            return
+
+        neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+        user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
+        
+        # Получаем user_id по telegram_id
+        user_id = await user_service.add_allowed_user(callback.from_user.id)
+        if not user_id:
+            await callback.answer("Вы не зарегистрированы в системе.", show_alert=True)
+            return
+        
+        # Обновляем данные с пустым телефоном
+        success = await neighbor_service.update_neighbor_by_user_id(user_id, phone="")
+        
+        if success:
+            # Получаем обновленные данные
+            updated_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
+            await callback.message.answer(
+                f"Данные успешно обновлены!\n\n{format_search_result(updated_neighbor)}",
+                reply_markup=_create_edit_keyboard(),
+                parse_mode="HTML"
+            )
+        else:
+            await callback.message.answer("Произошла ошибка при обновлении данных.")
+        
+        await state.set_state(None)
+    elif current_state == AddNeighborStates.phone:
+        # Режим добавления - сохраняем пустой телефон и переходим к следующему полю
+        await state.update_data(phone="")
+        await state.set_state(AddNeighborStates.car_number)
+        await callback.message.answer("Введите номер автомобиля:")
+    
+    await callback.answer()
+
+
+@router.callback_query(F.data == "cancel_edit")
+async def cb_cancel_edit(callback: CallbackQuery, state: FSMContext) -> None:
+    """Отменяет редактирование."""
+    await state.clear()
+    await callback.message.answer("Редактирование отменено.")
     await callback.answer()
 
 
@@ -393,7 +471,10 @@ async def add_fio(message: Message, state: FSMContext) -> None:
     
     await state.update_data(fio=fio)
     await state.set_state(AddNeighborStates.phone)
-    await message.answer("Введите телефон:")
+    await message.answer(
+        "Введите телефон:",
+        reply_markup=_create_phone_input_keyboard(mode="add")
+    )
 
 
 @router.message(AddNeighborStates.phone)
