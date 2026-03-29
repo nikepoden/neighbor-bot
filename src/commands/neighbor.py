@@ -412,7 +412,7 @@ async def cb_delete_user(callback: CallbackQuery) -> None:
     """Обрабатывает нажатие админа 'Удалить' на пользователе."""
     neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
     user_id = callback.from_user.id
-    permissions_service = PermissionsService()
+    permissions_service = PermissionsService(DB_PATH)
     if not await permissions_service.is_admin_user_id(user_id):
         await callback.answer("Доступ ограничен.", show_alert=True)
         return
