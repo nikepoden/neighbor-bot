@@ -76,32 +76,67 @@ class NeighborService:
 
     @yandex_sync_required()
     async def update_neighbor_by_user_id(self, user_id: int, **kwargs) -> bool:
-        """Update neighbor by user_id."""
+        """Update neighbor by user_id. If neighbor doesn't exist, add new neighbor."""
         self.logger.info(f"NeighborService: Попытка обновления данных для user_id {user_id}: {kwargs}")
         
         try:
-            # Подготавливаем все данные для нормализации
-            neighbor_data = self.prepare_neighbor_data(
-                kwargs.get('fio', ''),
-                kwargs.get('phone', ''),
-                kwargs.get('car_number', ''),
-                kwargs.get('apartment', ''),
-                kwargs.get('floor', ''),
-                kwargs.get('entrance', '')
-            )
+            # Проверяем, существует ли уже запись с таким user_id
+            existing_neighbor = await self.get_neighbor_by_user_id(user_id)
             
-            # Создаем объект для обновления только с теми полями, которые были переданы в kwargs
-            update_data = {'user_id': user_id}
-            for field in kwargs.keys():
-                if field in neighbor_data:
-                    update_data[field] = neighbor_data[field]
-            
-            self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id} с нормализованными данными: {update_data}")
-            result = await self.db.update_neighbor_by_user_id(update_data)
-            self.logger.info(f"NeighborService: Результат обновления данных для user_id {user_id}: {result}")
-            return result
+            if existing_neighbor:
+                # Если запись существует, обновляем ее
+                self.logger.info(f"NeighborService: Запись для user_id {user_id} найдена, выполняем обновление")
+                
+                # Подготавливаем все данные для нормализации
+                neighbor_data = self.prepare_neighbor_data(
+                    kwargs.get('fio', ''),
+                    kwargs.get('phone', ''),
+                    kwargs.get('car_number', ''),
+                    kwargs.get('apartment', ''),
+                    kwargs.get('floor', ''),
+                    kwargs.get('entrance', '')
+                )
+                
+                # Создаем объект для обновления только с теми полями, которые были переданы в kwargs
+                update_data = {'user_id': user_id}
+                for field in kwargs.keys():
+                    if field in neighbor_data:
+                        update_data[field] = neighbor_data[field]
+                
+                self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id} с нормализованными данными: {update_data}")
+                result = await self.db.update_neighbor_by_user_id(update_data)
+                self.logger.info(f"NeighborService: Результат обновления данных для user_id {user_id}: {result}")
+                return result
+            else:
+                # Если запись не существует, добавляем новую
+                self.logger.info(f"NeighborService: Запись для user_id {user_id} не найдена, выполняем добавление")
+                
+                # Подготавливаем данные для добавления
+                neighbor_data = self.prepare_neighbor_data(
+                    kwargs.get('fio', ''),
+                    kwargs.get('phone', ''),
+                    kwargs.get('car_number', ''),
+                    kwargs.get('apartment', ''),
+                    kwargs.get('floor', ''),
+                    kwargs.get('entrance', '')
+                )
+                
+                self.logger.info(f"NeighborService: Вызываем db.add_neighbor для user_id {user_id} с нормализованными данными: {neighbor_data}")
+                result = await self.db.add_neighbor(
+                    user_id, 
+                    neighbor_data['fio'], 
+                    neighbor_data['fio_normalized'],
+                    neighbor_data['phone'], 
+                    neighbor_data['car_number'], 
+                    neighbor_data['apartment'], 
+                    neighbor_data['floor'], 
+                    neighbor_data['entrance']
+                )
+                self.logger.info(f"NeighborService: Результат добавления данных для user_id {user_id}: {result}")
+                return result
+                
         except Exception as e:
-            self.logger.error(f"NeighborService: Ошибка при обновлении данных для user_id {user_id}: {e}", exc_info=True)
+            self.logger.error(f"NeighborService: Ошибка при обновлении/добавлении данных для user_id {user_id}: {e}", exc_info=True)
             self.logger.error(f"NeighborService: Параметры, которые вызвали ошибку: user_id={user_id}, kwargs={kwargs}")
             return False
 
