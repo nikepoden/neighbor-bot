@@ -75,13 +75,13 @@ def _create_add_data_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def _create_phone_input_keyboard(mode: str = "add") -> InlineKeyboardMarkup:
-    """Создает клавиатуру для ввода телефона с кнопками пропуска/отмены."""
+def _create_input_keyboard(field: str, mode: str = "add") -> InlineKeyboardMarkup:
+    """Создает клавиатуру для ввода поля с кнопками пропуска/отмены."""
     if mode == "edit":
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="Пустое значение", callback_data="skip_phone"),
+                    InlineKeyboardButton(text="Пустое значение", callback_data=f"skip_{field}"),
                     InlineKeyboardButton(text="Отмена", callback_data="cancel_edit"),
                 ]
             ]
@@ -90,7 +90,7 @@ def _create_phone_input_keyboard(mode: str = "add") -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="Пропустить", callback_data="skip_phone"),
+                    InlineKeyboardButton(text="Пропустить", callback_data=f"skip_{field}"),
                 ]
             ]
         )
@@ -149,18 +149,41 @@ async def cb_edit_phone(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(EditNeighborStates.phone)
     await callback.message.answer(
         "Введите новый телефон:",
-        reply_markup=_create_phone_input_keyboard(mode="edit")
+        reply_markup=_create_input_keyboard("phone", mode="edit")
     )
     await callback.answer()
 
 
-@router.callback_query(F.data == "skip_phone")
-async def cb_skip_phone(callback: CallbackQuery, state: FSMContext) -> None:
-    """Пропускает ввод телефона."""
+@router.callback_query(F.data == "edit_car")
+async def cb_edit_car(callback: CallbackQuery, state: FSMContext) -> None:
+    """Начинает редактирование номера авто."""
+    await state.set_state(EditNeighborStates.car_number)
+    await callback.message.answer(
+        "Введите новый номер авто:",
+        reply_markup=_create_input_keyboard("car_number", mode="edit")
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("skip_"))
+async def cb_skip_field(callback: CallbackQuery, state: FSMContext) -> None:
+    """Пропускает ввод поля (универсальный обработчик)."""
+    # Извлекаем имя поля из callback_data
+    field = callback.data.replace("skip_", "")
     current_state = await state.get_state()
     
-    if current_state == EditNeighborStates.phone:
-        # Режим редактирования - обновляем данные с пустым телефоном
+    # Определяем состояние для редактирования и добавления
+    edit_state_map = {
+        "phone": EditNeighborStates.phone,
+        "car_number": EditNeighborStates.car_number,
+    }
+    add_state_map = {
+        "phone": AddNeighborStates.phone,
+        "car_number": AddNeighborStates.car_number,
+    }
+    
+    if current_state == edit_state_map.get(field):
+        # Режим редактирования - обновляем данные с пустым значением
         permissions_service = PermissionsService(DB_PATH)
         allowed = await permissions_service.is_user_allowed(callback.from_user.id)
         if not allowed:
@@ -176,8 +199,8 @@ async def cb_skip_phone(callback: CallbackQuery, state: FSMContext) -> None:
             await callback.answer("Вы не зарегистрированы в системе.", show_alert=True)
             return
         
-        # Обновляем данные с пустым телефоном
-        success = await neighbor_service.update_neighbor_by_user_id(user_id, phone="")
+        # Обновляем данные с пустым значением
+        success = await neighbor_service.update_neighbor_by_user_id(user_id, **{field: ""})
         
         if success:
             # Получаем обновленные данные
@@ -191,11 +214,26 @@ async def cb_skip_phone(callback: CallbackQuery, state: FSMContext) -> None:
             await callback.message.answer("Произошла ошибка при обновлении данных.")
         
         await state.set_state(None)
-    elif current_state == AddNeighborStates.phone:
-        # Режим добавления - сохраняем пустой телефон и переходим к следующему полю
-        await state.update_data(phone="")
-        await state.set_state(AddNeighborStates.car_number)
-        await callback.message.answer("Введите номер автомобиля:")
+    elif current_state == add_state_map.get(field):
+        # Режим добавления - сохраняем пустое значение и переходим к следующему полю
+        await state.update_data(**{field: ""})
+        
+        # Определяем следующее состояние
+        next_state_map = {
+            "phone": AddNeighborStates.car_number,
+            "car_number": AddNeighborStates.apartment,
+        }
+        next_message_map = {
+            "phone": "Введите номер автомобиля:",
+            "car_number": "Введите номер квартиры:",
+        }
+        
+        next_state = next_state_map.get(field)
+        next_message = next_message_map.get(field)
+        
+        if next_state:
+            await state.set_state(next_state)
+            await callback.message.answer(next_message)
     
     await callback.answer()
 
@@ -208,12 +246,6 @@ async def cb_cancel_edit(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
 
 
-@router.callback_query(F.data == "edit_car")
-async def cb_edit_car(callback: CallbackQuery, state: FSMContext) -> None:
-    """Начинает редактирование номера авто."""
-    await state.set_state(EditNeighborStates.car_number)
-    await callback.message.answer("Введите новый номер авто:")
-    await callback.answer()
 
 
 @router.callback_query(F.data == "edit_apartment")
@@ -473,7 +505,7 @@ async def add_fio(message: Message, state: FSMContext) -> None:
     await state.set_state(AddNeighborStates.phone)
     await message.answer(
         "Введите телефон:",
-        reply_markup=_create_phone_input_keyboard(mode="add")
+        reply_markup=_create_input_keyboard("phone", mode="add")
     )
 
 
@@ -490,7 +522,10 @@ async def add_phone(message: Message, state: FSMContext) -> None:
     
     await state.update_data(phone=phone)
     await state.set_state(AddNeighborStates.car_number)
-    await message.answer("Введите номер автомобиля:")
+    await message.answer(
+        "Введите номер автомобиля:",
+        reply_markup=_create_input_keyboard("car_number", mode="add")
+    )
 
 
 @router.message(AddNeighborStates.car_number)
@@ -501,7 +536,10 @@ async def add_car_number(message: Message, state: FSMContext) -> None:
     # Валидация номера авто
     error = validate_car_number(car_number)
     if error:
-        await message.answer(f"{error}\nВведите номер автомобиля:")
+        await message.answer(
+            f"{error}\nВведите номер автомобиля:",
+            reply_markup=_create_input_keyboard("car_number", mode="add")
+        )
         return
     
     await state.update_data(car_number=car_number)
