@@ -57,7 +57,10 @@ class LoggingMiddleware(BaseMiddleware):
 
 
 
-
+async def clear_main_menu(bot: Bot):
+    # Эта команда отправляет в Telegram запрос на полную очистку меню
+    await bot.delete_my_commands()
+    print("Команды меню успешно удалены из Telegram!")
 
 async def set_main_menu(bot: Bot):
     """Устанавливает главное меню бота (синяя кнопка Menu в Telegram).
@@ -109,8 +112,9 @@ async def main() -> None:
     
     # Устанавливаем главное меню бота (синяя кнопка Menu)
     # Команды обновляются у пользователей автоматически при следующем взаимодействии с ботом
-    await set_main_menu(bot)
-    
+    #await set_main_menu(bot)
+    await clear_main_menu(bot)
+
     # Запуск фоновой синхронизации
     sync_service = ScheduledSyncService()
     await sync_service.start()
