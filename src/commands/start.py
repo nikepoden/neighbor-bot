@@ -10,6 +10,7 @@ from ..services.search_service import SearchService
 from ..common.constants import DB_PATH, YA_TOKEN
 from ..common.logger import logger
 from ..common.utils import format_search_results
+from .constants import ButtonNames
 
 router = Router()
 
@@ -24,16 +25,16 @@ def get_main_keyboard() -> ReplyKeyboardMarkup:
     keyboard = ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text="🚗 Найти соседа по авто")
+                KeyboardButton(text=ButtonNames.SEARCH_BY_CAR)
             ],
             [
-                KeyboardButton(text="🏢 Найти соседа по квартире"),
+                KeyboardButton(text=ButtonNames.SEARCH_BY_APARTMENT),
             ],
             [
-                KeyboardButton(text="🔍 Найти соседа по имени")
+                KeyboardButton(text=ButtonNames.SEARCH_BY_FIO)
             ],
             [
-                KeyboardButton(text="👤 Мои данные (профиль)"),
+                KeyboardButton(text=ButtonNames.MY_DATA),
             ],
         ],
         resize_keyboard=True,
@@ -66,7 +67,7 @@ async def cmd_start(message: Message) -> None:
     )
 
 
-@router.message(F.text == "🚗 Найти соседа по авто")
+@router.message(F.text == ButtonNames.SEARCH_BY_CAR)
 async def btn_find_by_car(message: Message, state: FSMContext) -> None:
     """Обрабатывает нажатие кнопки 'Найти соседа по авто'."""
     permissions_service = PermissionsService(DB_PATH)
@@ -80,7 +81,7 @@ async def btn_find_by_car(message: Message, state: FSMContext) -> None:
     await message.answer("Введите номер автомобиля для поиска:")
 
 
-@router.message(F.text == "🏢 Найти соседа по квартире")
+@router.message(F.text == ButtonNames.SEARCH_BY_APARTMENT)
 async def btn_find_by_apartment(message: Message, state: FSMContext) -> None:
     """Обрабатывает нажатие кнопки 'Найти соседа по квартире'."""
     permissions_service = PermissionsService(DB_PATH)
@@ -94,7 +95,7 @@ async def btn_find_by_apartment(message: Message, state: FSMContext) -> None:
     await message.answer("Введите номер квартиры для поиска:")
 
 
-@router.message(F.text == "🔍 Найти соседа по имени")
+@router.message(F.text == ButtonNames.SEARCH_BY_FIO)
 async def btn_find_by_fio(message: Message, state: FSMContext) -> None:
     """Обрабатывает нажатие кнопки 'Найти соседа по имени'."""
     permissions_service = PermissionsService(DB_PATH)
@@ -108,7 +109,7 @@ async def btn_find_by_fio(message: Message, state: FSMContext) -> None:
     await message.answer("Введите ФИО для поиска:")
 
 
-@router.message(F.text == "👤 Мои данные (профиль)")
+@router.message(F.text == ButtonNames.MY_DATA)
 async def btn_my_data(message: Message) -> None:
     """Обрабатывает нажатие кнопки 'Мои данные'."""
     # Импортируем здесь, чтобы избежать циклических импортов
