@@ -20,21 +20,21 @@ class SearchService:
         normalized = normalize_car_input(car_number_input)
         if not normalized:
             return []
-        return await self.db.find_neighbors_by_car_number(car_number_input)
+        return await self.db.find_neighbors_by_car_number(normalized)
     
     async def find_neighbors_by_apartment(self, apartment_input: str) -> List[Dict[str, Any]]:
         """Search neighbors by apartment number."""
         normalized = normalize_apartment_input(apartment_input)
         if not normalized:
             return []
-        return await self.db.find_neighbors_by_apartment(apartment_input)
+        return await self.db.find_neighbors_by_apartment(normalized)
     
     async def find_neighbors_by_fio(self, fio_input: str) -> List[Dict[str, Any]]:
         """Search neighbors by FIO."""
         if not fio_input:
             return []
         normalized_fio = normalize_fio_input(fio_input)
-        return await self.db.find_neighbors_by_fio(fio_input)
+        return await self.db.find_neighbors_by_fio(normalized_fio)
     
     def create_user_management_keyboard(self, neighbor_id: int) -> InlineKeyboardMarkup:
         """Create keyboard for user management."""
