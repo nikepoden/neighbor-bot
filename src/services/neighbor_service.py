@@ -6,7 +6,6 @@ from ..common.constants import YA_TOKEN, DB_PATH
 from ..common.logger import logger
 from ..services.neighbor_db import NeighborDB
 from ..services.yandex_disk_service import yandex_sync_required, DatabaseSyncService
-from ..common.utils import format_pending_item
 from ..common.constants import ADMIN_TELEGRAM_ID
 
 

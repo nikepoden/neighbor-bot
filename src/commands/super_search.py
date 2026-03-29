@@ -3,7 +3,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from ..common.utils import parse_command_arg, format_neighbors_list
+from ..common.utils import parse_command_arg, format_search_results
 from ..services.search_service import SearchService
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH
@@ -29,9 +29,9 @@ async def on_text(message: Message) -> None:
     # Heuristics: если есть буквы -> скорее всего авто, иначе -> квартира.
     if any(ch.isalpha() for ch in text):
         neighbors = await search_service.find_neighbors_by_car_number(text)
-        await message.answer(format_neighbors_list(neighbors))
+        await message.answer(format_search_results(neighbors), parse_mode="HTML")
         return
 
     neighbors = await search_service.find_neighbors_by_apartment(text)
-    await message.answer(format_neighbors_list(neighbors))
+    await message.answer(format_search_results(neighbors), parse_mode="HTML")
 

@@ -50,37 +50,28 @@ def _is_skip_value(text: str) -> bool:
     return v in {"пропустить", "skip", "/skip"}
 
 
-def format_neighbors_list(neighbors: list[dict]) -> str:
-    """Форматирует список найденных жильцов для ответа пользователю."""
+def format_search_results(neighbors: list) -> str:
+    """Форматирует результаты поиска для отображения (несколько соседей)."""
     if not neighbors:
-        return "Ничего не найдено."
-
-    lines = []
-    for n in neighbors:
-        lines.append(
-            "\n".join(
-                [
-                    f"ФИО: {n.get('fio','')}",
-                    f"Телефон: {n.get('phone','')}",
-                    f"Авто: {n.get('car_number','')}",
-                    f"Квартира: {n.get('apartment','')}",
-                    f"Этаж: {n.get('floor','')}",
-                    f"Подъезд: {n.get('entrance','')}",
-                ]
-            )
-        )
-    return "Найдено:\n\n" + "\n\n".join(lines)
+        return "По вашему запросу ничего не найдено."
+    
+    result = f"Найдено {len(neighbors)} результатов:\n\n"
+    for i, neighbor in enumerate(neighbors, 1):
+        formatted = format_search_result(neighbor)
+        # Добавляем номер перед каждым результатом, отступы для остальных строк
+        lines = formatted.split('\n')
+        result += f"{i}. {lines[0]}\n"
+        for line in lines[1:]:
+            result += f"   {line}\n"
+        result += "\n"
+    return result
 
 
-def format_pending_item(item: dict) -> str:
-    """Форматирует заявку для показа администратору."""
+def format_search_result(neighbor: dict) -> str:
+    """Форматирует результат поиска для отображения (один сосед)."""
     return (
-        "Заявка на доступ:\n"
-        f"telegram_id: {item.get('telegram_id')}\n"
-        f"ФИО: {item.get('fio')}\n"
-        f"Телефон: {item.get('phone')}\n"
-        f"Авто: {item.get('car_number')}\n"
-        f"Квартира: {item.get('apartment')}, этаж: {item.get('floor')}\n"
-        f"Подъезд: {item.get('entrance')}\n"
-        f"создано: {item.get('created_at')}"
+        f"👤 <b>{neighbor.get('fio', '-')}</b>\n"
+        f"📞 {neighbor.get('phone', '-')}\n"
+        f"🏢 кв.{neighbor.get('apartment', '-')} (п.{neighbor.get('entrance', '-')}, эт.{neighbor.get('floor', '-')})\n"
+        f"🚗 {neighbor.get('car_number', '-')}"
     )

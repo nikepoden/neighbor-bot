@@ -5,7 +5,7 @@ from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 
 from .registration_db import RegistrationDB
 from .neighbor_service import NeighborService
-from ..common.utils import normalize_fio_input, format_pending_item
+from ..common.utils import normalize_fio_input, format_search_result
 from ..common.logger import logger
 from ..services.yandex_disk_service import DatabaseSyncService, yandex_sync_required
 
@@ -86,4 +86,4 @@ class RegistrationService:
                 ]
             ]
         )
-        await message.answer(format_pending_item(item), reply_markup=keyboard)
+        await message.answer(format_search_result(item), reply_markup=keyboard, parse_mode="HTML")
