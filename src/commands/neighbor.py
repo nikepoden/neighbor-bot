@@ -11,6 +11,7 @@ from ..services.registration_service import RegistrationService
 from ..services.permissions_service import PermissionsService
 from ..common.constants import DB_PATH, YA_TOKEN
 from ..common.logger import logger
+from ..common.utils import format_search_result
 
 router = Router()
 
@@ -35,21 +36,6 @@ class AddNeighborStates(StatesGroup):
     entrance = State()
 
 
-def _format_neighbor_data(neighbor: dict) -> str:
-    """Форматирует данные соседа для отображения."""
-    if not neighbor:
-        return "Данные не найдены"
-    
-    return (
-        f"👤 <b>ФИО:</b> {neighbor.get('fio', 'Не указано')}\n"
-        f"📞 <b>Телефон:</b> {neighbor.get('phone', 'Не указано')}\n"
-        f"🚗 <b>Номер авто:</b> {neighbor.get('car_number', 'Не указано')}\n"
-        f"🏢 <b>Квартира:</b> {neighbor.get('apartment', 'Не указано')}\n"
-        f"этаж <b>Этаж:</b> {neighbor.get('floor', 'Не указано')}\n"
-        f"🚪 <b>Подъезд:</b> {neighbor.get('entrance', 'Не указано')}"
-    )
-
-
 def _create_edit_keyboard() -> InlineKeyboardMarkup:
     """Создает клавиатуру для редактирования данных."""
     return InlineKeyboardMarkup(
@@ -65,6 +51,9 @@ def _create_edit_keyboard() -> InlineKeyboardMarkup:
             [
                 InlineKeyboardButton(text="Изменить этаж", callback_data="edit_floor"),
                 InlineKeyboardButton(text="Изменить подъезд", callback_data="edit_entrance"),
+            ],
+            [
+                InlineKeyboardButton(text="Удалить данные", callback_data="delete_my_data"),
             ],
             [
                 InlineKeyboardButton(text="Завершить редактирование", callback_data="edit_done"),
@@ -116,7 +105,7 @@ async def cmd_mydata(message: Message, state: FSMContext) -> None:
     
     # Отправляем данные с клавиатурой редактирования
     await message.answer(
-        f"Ваши данные:\n\n{_format_neighbor_data(neighbor)}",
+        f"Ваши данные:\n\n{format_search_result(neighbor)}",
         reply_markup=_create_edit_keyboard(),
         parse_mode="HTML"
     )
@@ -177,6 +166,70 @@ async def cb_edit_done(callback: CallbackQuery, state: FSMContext) -> None:
     """Завершает редактирование."""
     await state.clear()
     await callback.message.answer("Редактирование завершено.")
+    await callback.answer()
+
+
+@router.callback_query(F.data == "delete_my_data")
+async def cb_delete_my_data(callback: CallbackQuery, state: FSMContext) -> None:
+    """Обрабатывает запрос на удаление данных пользователя."""
+    await state.clear()
+    
+    # Создаем клавиатуру подтверждения
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Да, удалить", callback_data="confirm_delete_my_data"),
+                InlineKeyboardButton(text="Отмена", callback_data="cancel_delete_my_data"),
+            ]
+        ]
+    )
+    
+    await callback.message.answer(
+        "Вы уверены, что хотите удалить все свои данные? Это действие нельзя отменить.",
+        reply_markup=keyboard
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data == "confirm_delete_my_data")
+async def cb_confirm_delete_my_data(callback: CallbackQuery, state: FSMContext) -> None:
+    """Подтверждает удаление данных пользователя."""
+    permissions_service = PermissionsService(DB_PATH)
+    allowed = await permissions_service.is_user_allowed(callback.from_user.id)
+    if not allowed:
+        await callback.answer("Доступ ограничен.", show_alert=True)
+        return
+
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
+    
+    # Получаем user_id по telegram_id
+    user_id = await user_service.add_allowed_user(callback.from_user.id)
+    if not user_id:
+        await callback.answer("Вы не зарегистрированы в системе.", show_alert=True)
+        return
+    
+    # Получаем данные о соседе по user_id
+    neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
+    if not neighbor:
+        await callback.answer("Данные не найдены.", show_alert=True)
+        return
+    
+    # Удаляем данные
+    success = await neighbor_service.delete_neighbor_by_id(neighbor['id'])
+    
+    if success:
+        await callback.message.answer("Ваши данные успешно удалены.")
+    else:
+        await callback.message.answer("Произошла ошибка при удалении данных.")
+    
+    await callback.answer()
+
+
+@router.callback_query(F.data == "cancel_delete_my_data")
+async def cb_cancel_delete_my_data(callback: CallbackQuery, state: FSMContext) -> None:
+    """Отменяет удаление данных пользователя."""
+    await callback.message.answer("Удаление данных отменено.")
     await callback.answer()
 
 
@@ -283,7 +336,7 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
         # Получаем обновленные данные
         updated_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
         await message.answer(
-            f"Данные успешно обновлены!\n\n{_format_neighbor_data(updated_neighbor)}",
+            f"Данные успешно обновлены!\n\n{format_search_result(updated_neighbor)}",
             reply_markup=_create_edit_keyboard(),
             parse_mode="HTML"
         )
@@ -396,7 +449,7 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
         # Получаем сохраненные данные
         saved_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
         await message.answer(
-            f"Данные успешно сохранены!\n\n{_format_neighbor_data(saved_neighbor)}",
+            f"Данные успешно сохранены!\n\n{format_search_result(saved_neighbor)}",
             reply_markup=_create_edit_keyboard(),
             parse_mode="HTML"
         )
