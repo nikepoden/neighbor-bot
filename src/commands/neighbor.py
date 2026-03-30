@@ -503,6 +503,49 @@ async def _update_user_data(message: Message, state: FSMContext, **kwargs) -> No
     await state.set_state(None)
 
 
+async def _save_neighbor_data(message: Message, state: FSMContext, data: dict) -> None:
+    """Сохраняет данные соседа в базе данных."""
+    permissions_service = PermissionsService(DB_PATH)
+    allowed = await permissions_service.is_user_allowed(message.from_user.id)
+    if not allowed:
+        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        return
+
+    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
+    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
+    
+    # Получаем user_id по telegram_id
+    user_id = await user_service.add_allowed_user(message.from_user.id)
+    if not user_id:
+        await message.answer("Вы не зарегистрированы в системе.")
+        return
+    
+    # Сохраняем данные
+    success = await neighbor_service.update_neighbor_by_user_id(
+        user_id,
+        fio=data.get("fio"),
+        phone=data.get("phone"),
+        car_number=data.get("car_number"),
+        apartment=data.get("apartment"),
+        floor=data.get("floor"),
+        entrance=data.get("entrance")
+    )
+    
+    if success:
+        # Получаем сохраненные данные
+        saved_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
+        await message.answer(
+            f"Данные успешно сохранены!\n\n{format_search_result(saved_neighbor)}",
+            reply_markup=_create_edit_keyboard(),
+            parse_mode="HTML"
+        )
+    else:
+        await message.answer("Произошла ошибка при сохранении данных.")
+    
+    # Очищаем состояние
+    await state.clear()
+
+
 @router.message(AddNeighborStates.fio)
 async def add_fio(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод ФИО при добавлении данных."""
@@ -610,46 +653,10 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
     
     # Получаем все данные из состояния
     data = await state.get_data()
-    
-    permissions_service = PermissionsService(DB_PATH)
-    allowed = await permissions_service.is_user_allowed(message.from_user.id)
-    if not allowed:
-        await message.answer("Доступ ограничен. Обратитесь к администратору")
-        return
-
-    neighbor_service = NeighborService(ya_token=YA_TOKEN, logger=logger)
-    user_service = UserService(DB_PATH, ya_token=YA_TOKEN, logger=logger)
-    
-    # Получаем user_id по telegram_id
-    user_id = await user_service.add_allowed_user(message.from_user.id)
-    if not user_id:
-        await message.answer("Вы не зарегистрированы в системе.")
-        return
+    data["entrance"] = entrance
     
     # Сохраняем данные
-    success = await neighbor_service.update_neighbor_by_user_id(
-        user_id,
-        fio=data.get("fio"),
-        phone=data.get("phone"),
-        car_number=data.get("car_number"),
-        apartment=data.get("apartment"),
-        floor=data.get("floor"),
-        entrance=entrance
-    )
-    
-    if success:
-        # Получаем сохраненные данные
-        saved_neighbor = await neighbor_service.get_neighbor_by_user_id(user_id)
-        await message.answer(
-            f"Данные успешно сохранены!\n\n{format_search_result(saved_neighbor)}",
-            reply_markup=_create_edit_keyboard(),
-            parse_mode="HTML"
-        )
-    else:
-        await message.answer("Произошла ошибка при сохранении данных.")
-    
-    # Очищаем состояние
-    await state.clear()
+    await _save_neighbor_data(message, state, data)
 
 
 @router.callback_query(F.data.startswith("delete_user:"))
