@@ -101,6 +101,8 @@ class NeighborService:
                 for field in kwargs.keys():
                     if field in neighbor_data:
                         update_data[field] = neighbor_data[field]
+                    if field == 'fio':
+                        update_data['fio_normalized'] = neighbor_data['fio_normalized']
                 
                 self.logger.info(f"NeighborService: Вызываем db.update_neighbor_by_user_id для user_id {user_id} с нормализованными данными: {update_data}")
                 result = await self.db.update_neighbor_by_user_id(update_data)
