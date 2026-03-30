@@ -7,6 +7,7 @@ from aiogram.types import Message
 from ..services.registration_service import RegistrationService
 from ..common.constants import DB_PATH, YA_TOKEN
 from ..common.logger import logger
+from .start import get_main_keyboard
 
 router = Router()
 
@@ -31,7 +32,8 @@ async def cmd_register(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
         "✅ Регистрация завершена! Теперь давайте добавим информацию о вас.\n\n"
-        "Введите ваше ФИО:"
+        "Введите ваше ФИО:",
+        reply_markup=get_main_keyboard()
     )
     from .neighbor import AddNeighborStates
     await state.set_state(AddNeighborStates.fio)
