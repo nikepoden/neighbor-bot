@@ -68,7 +68,13 @@ class ChatMemberMiddleware(BaseMiddleware):
             return is_member
             
         except Exception as e:
-            logger.error(f"ChatMemberMiddleware: Error checking membership for user {user_id}: {e}")
+            error_msg = str(e)
+            # Handle specific "chat not found" error
+            if "chat not found" in error_msg.lower():
+                logger.warning(f"ChatMemberMiddleware: Chat {MAIN_CHAT_ID} not found or bot is not a member. Access denied.")
+                return False            
+            else:
+                logger.error(f"ChatMemberMiddleware: Error checking membership for user {user_id}: {e}")
             # On error, allow access to avoid blocking users due to API issues
             return True
     
