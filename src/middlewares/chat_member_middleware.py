@@ -121,7 +121,7 @@ class ChatMemberMiddleware(BaseMiddleware):
                 
                 if not is_member:
                     # Send access denied message
-                    access_denied_msg = "Доступ разрешен только участникам основного чата."
+                    access_denied_msg = "Доступ разрешен только участникам основного чата. Проверьте, что вы присоединились к основному чату и попробуйте снова. Если вы добавились в основной чат недавно, подождите несколько минут и попробуйте снова."
                     
                     if isinstance(event, Message):
                         await event.answer(access_denied_msg)

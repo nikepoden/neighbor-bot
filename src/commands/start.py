@@ -146,6 +146,6 @@ async def process_search_query(message: Message, state: FSMContext) -> None:
 
     await state.clear()
     await message.answer(
-        "Выберите действие:",
+        "Выберите действие в меню...",
         reply_markup=get_main_keyboard()
     )

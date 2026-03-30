@@ -55,10 +55,10 @@ def _create_edit_keyboard() -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(text="Удалить данные", callback_data="delete_my_data"),
-            ],
-            [
-                InlineKeyboardButton(text="Завершить редактирование", callback_data="edit_done"),
-            ]
+            ]#,
+            #[
+            #    InlineKeyboardButton(text="Завершить редактирование", callback_data="edit_done"),
+            #]
         ]
     )
 
