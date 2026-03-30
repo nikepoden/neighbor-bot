@@ -139,7 +139,7 @@ async def cmd_mydata(message: Message, state: FSMContext) -> None:
 async def cb_edit_fio(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает редактирование ФИО."""
     await state.set_state(EditNeighborStates.fio)
-    await callback.message.answer("Введите новое ФИО:")
+    await callback.message.answer("Введите новое ФИО (можно не полностью):")
     await callback.answer()
 
 
@@ -159,7 +159,7 @@ async def cb_edit_car(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает редактирование номера авто."""
     await state.set_state(EditNeighborStates.car_number)
     await callback.message.answer(
-        "Введите новый номер авто:",
+        "Введите новый номер авто (английские буквы и цифры, например: А123ВС777). Можно вводить несколько номеров через запятую:",
         reply_markup=_create_input_keyboard("car_number", mode="edit")
     )
     await callback.answer()
@@ -356,7 +356,7 @@ async def cb_add_data_yes(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает процесс добавления данных."""
     await state.clear()
     await state.set_state(AddNeighborStates.fio)
-    await callback.message.answer("Отлично! Давайте добавим вашу информацию.\nВведите ваше ФИО:")
+    await callback.message.answer("Отлично! Давайте добавим вашу информацию.\nВведите ваше ФИО (можно не полностью):")
     await callback.answer()
 
 
@@ -376,7 +376,7 @@ async def edit_fio(message: Message, state: FSMContext) -> None:
     # Валидация ФИО
     error = validate_fio(fio)
     if error:
-        await message.answer(f"{error}\nВведите ФИО:")
+        await message.answer(f"{error}\nВведите ФИО (можно не полностью):")
         return
     
     await _update_user_data(message, state, fio=fio)
@@ -408,7 +408,7 @@ async def edit_car_number(message: Message, state: FSMContext) -> None:
     error = validate_car_number(car_number)
     if error:
         await message.answer(
-            f"{error}\nВведите номер автомобиля:",
+            f"{error}\nВведите номер автомобиля (английские буквы и цифры, например: А123ВС777). Можно вводить несколько номеров через запятую:",
             reply_markup=_create_input_keyboard("car_number", mode="edit")
         )
         return
@@ -554,7 +554,7 @@ async def add_fio(message: Message, state: FSMContext) -> None:
     # Валидация ФИО
     error = validate_fio(fio)
     if error:
-        await message.answer(f"{error}\nВведите ФИО:")
+        await message.answer(f"{error}\nВведите ФИО (можно не полностью):")
         return
     
     await state.update_data(fio=fio)
@@ -582,7 +582,7 @@ async def add_phone(message: Message, state: FSMContext) -> None:
     await state.update_data(phone=phone)
     await state.set_state(AddNeighborStates.car_number)
     await message.answer(
-        "Введите номер автомобиля:",
+        "Введите номер автомобиля (английские буквы и цифры, например: А123ВС777). Можно вводить несколько номеров через запятую:",
         reply_markup=_create_input_keyboard("car_number", mode="add")
     )
 
@@ -596,7 +596,7 @@ async def add_car_number(message: Message, state: FSMContext) -> None:
     error = validate_car_number(car_number)
     if error:
         await message.answer(
-            f"{error}\nВведите номер автомобиля:",
+            f"{error}\nВведите номер автомобиля (английские буквы и цифры, например: А123ВС777). Можно вводить несколько номеров через запятую:",
             reply_markup=_create_input_keyboard("car_number", mode="add")
         )
         return
