@@ -107,7 +107,7 @@ def validate_floor(value: str) -> str:
         Empty string if valid, error message otherwise.
     """
     if not value or not value.strip():
-        return "Этаж не может быть пустым"
+        return "Этаж обязателен для заполнения"
     
     value = value.strip()
     
@@ -128,7 +128,7 @@ def validate_entrance(value: str) -> str:
         Empty string if valid, error message otherwise.
     """
     if not value or not value.strip():
-        return "Подъезд не может быть пустым"
+        return "Подъезд обязателен для заполнения"
     
     value = value.strip()
     

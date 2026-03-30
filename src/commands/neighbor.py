@@ -267,7 +267,7 @@ async def cb_edit_apartment(callback: CallbackQuery, state: FSMContext) -> None:
 async def cb_edit_floor(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает редактирование этажа."""
     await state.set_state(EditNeighborStates.floor)
-    await callback.message.answer("Введите новый этаж (или отправьте 'пропустить'):")
+    await callback.message.answer("Введите новый этаж:")
     await callback.answer()
 
 
@@ -275,7 +275,7 @@ async def cb_edit_floor(callback: CallbackQuery, state: FSMContext) -> None:
 async def cb_edit_entrance(callback: CallbackQuery, state: FSMContext) -> None:
     """Начинает редактирование подъезда."""
     await state.set_state(EditNeighborStates.entrance)
-    await callback.message.answer("Введите новый подъезд (или отправьте 'пропустить'):")
+    await callback.message.answer("Введите новый подъезд:")
     await callback.answer()
 
 
@@ -576,7 +576,7 @@ async def add_apartment(message: Message, state: FSMContext) -> None:
     
     await state.update_data(apartment=apartment)
     await state.set_state(AddNeighborStates.floor)
-    await message.answer("Введите этаж (или отправьте 'пропустить'):")
+    await message.answer("Введите этаж:")
 
 
 @router.message(AddNeighborStates.floor)
@@ -584,22 +584,15 @@ async def add_floor(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод этажа при добавлении данных."""
     text = message.text.strip()
     
-    # Проверка на пропуск
-    if text.lower() in {"пропустить", "skip"}:
-        await state.update_data(floor=None)
-        await state.set_state(AddNeighborStates.entrance)
-        await message.answer("Введите подъезд (или отправьте 'пропустить'):")
-        return
-    
     # Валидация этажа
     error = validate_floor(text)
     if error:
-        await message.answer(f"{error}\nВведите этаж (или отправьте 'пропустить'):")
+        await message.answer(f"{error}\nВведите этаж:")
         return
     
     await state.update_data(floor=text)
     await state.set_state(AddNeighborStates.entrance)
-    await message.answer("Введите подъезд (или отправьте 'пропустить'):")
+    await message.answer("Введите подъезд:")
 
 
 @router.message(AddNeighborStates.entrance)
@@ -607,16 +600,13 @@ async def add_entrance(message: Message, state: FSMContext) -> None:
     """Обрабатывает ввод подъезда при добавлении данных и сохраняет запись."""
     text = message.text.strip()
     
-    # Проверка на пропуск
-    if text.lower() in {"пропустить", "skip"}:
-        entrance = None
-    else:
-        # Валидация подъезда
-        error = validate_entrance(text)
-        if error:
-            await message.answer(f"{error}\nВведите подъезд (или отправьте 'пропустить'):")
-            return
-        entrance = text
+    # Валидация подъезда
+    error = validate_entrance(text)
+    if error:
+        await message.answer(f"{error}\nВведите подъезд:")
+        return
+    
+    entrance = text
     
     # Получаем все данные из состояния
     data = await state.get_data()
