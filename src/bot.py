@@ -17,6 +17,7 @@ from .db import Database
 from .common.constants import DB_PATH, YA_TOKEN
 from . import init_db
 from .services.scheduled_sync_service import ScheduledSyncService
+from .middlewares.chat_member_middleware import ChatMemberMiddleware
 
 load_dotenv()
 
@@ -109,6 +110,11 @@ async def main() -> None:
     logging_middleware = LoggingMiddleware()
     dp.message.middleware(logging_middleware)
     dp.callback_query.middleware(logging_middleware)
+    
+    # Добавляем middleware для проверки членства в чате
+    chat_member_middleware = ChatMemberMiddleware(bot)
+    dp.message.middleware(chat_member_middleware)
+    dp.callback_query.middleware(chat_member_middleware)
     
     # Устанавливаем главное меню бота (синяя кнопка Menu)
     # Команды обновляются у пользователей автоматически при следующем взаимодействии с ботом
