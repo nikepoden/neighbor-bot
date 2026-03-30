@@ -50,7 +50,7 @@ async def cmd_start(message: Message) -> None:
     allowed = await permissions_service.is_user_allowed(message.from_user.id)
     if not allowed:
         # Требование: строго выводим указанную фразу.
-        await message.answer("Доступ ограничен. Обратитесь к администратору")
+        #await message.answer("Доступ ограничен. Обратитесь к администратору")
         await message.answer("Хотите зарегистрироваться? Введите /register")
         return
 
@@ -146,6 +146,6 @@ async def process_search_query(message: Message, state: FSMContext) -> None:
 
     await state.clear()
     await message.answer(
-        "Что-нибудь еще?",
+        "Выберите действие:",
         reply_markup=get_main_keyboard()
     )
