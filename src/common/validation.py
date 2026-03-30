@@ -69,12 +69,12 @@ def validate_car_number(value: str) -> str:
     if len(value) < 4:
         return "Номер автомобиля должен содержать минимум 4 символа"
     
-    if len(value) > 20:
-        return "Номер автомобиля не может быть длиннее 20 символов"
+    if len(value) > 80:
+        return "Номер автомобиля не может быть длиннее 80 символов"
     
-    # Check for valid characters (letters, digits, spaces, hyphens)
-    if not re.match(r'^[a-zA-Z0-9\s\-]+$', value):
-        return "Номер автомобиля может содержать только английские буквы, цифры, пробелы и дефисы"
+    # Check for valid characters (letters, digits, spaces, hyphens, commas)
+    if not re.match(r'^[a-zA-Z0-9\s\-\,]+$', value):
+        return "Номер автомобиля может содержать только английские буквы, цифры, пробелы, дефисы и запятые"
     
     return ""
 
