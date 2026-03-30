@@ -38,6 +38,7 @@ def get_main_keyboard() -> ReplyKeyboardMarkup:
             ],
         ],
         resize_keyboard=True,
+        is_persistent=True,  # Клавиатура всегда открыта
         input_field_placeholder="Выберите действие..."
     )
     return keyboard
