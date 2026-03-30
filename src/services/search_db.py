@@ -22,21 +22,25 @@ class SearchDB:
         # TODO избавиться от нормализации в базе.ю нужно нормализовывать при сохранении
         car_expr = _car_number_sql_normalized_expr("car_number")
 
-        # Чтобы снизить риск “слишком широких” запросов, для partial-search
+        # Чтобы снизить риск "слишком широких" запросов, для partial-search
         # используем только достаточно длинный ввод.
         min_partial_len = 3
 
         if len(normalized) < min_partial_len:
             sql = f"""
-                SELECT id, fio, phone, car_number, apartment, floor, entrance
-                FROM neighbors
+                SELECT n.id, n.fio, n.phone, n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id
                 WHERE {car_expr} = ?
             """
             params = (normalized,)
         else:
             sql = f"""
-                SELECT id, fio, phone, car_number, apartment, floor, entrance
-                FROM neighbors
+                SELECT n.id, n.fio, n.phone, n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id
                 WHERE {car_expr} = ?
                    OR {car_expr} LIKE '%' || ? || '%'
             """
@@ -55,9 +59,11 @@ class SearchDB:
             return []
 
         sql = """
-            SELECT id, fio, phone, car_number, apartment, floor, entrance
-            FROM neighbors
-            WHERE lower(trim(apartment)) = ?
+            SELECT n.id, n.fio, n.phone, n.car_number, n.apartment, n.floor, n.entrance,
+                   au.telegram_id
+            FROM neighbors n
+            LEFT JOIN allowed_users au ON n.user_id = au.id
+            WHERE lower(trim(n.apartment)) = ?
         """
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
@@ -79,18 +85,22 @@ class SearchDB:
         if len(search_term) < min_partial_len:
             # Точный поиск для коротких запросов
             sql = """
-                SELECT id, fio, phone, car_number, apartment, floor, entrance
-                FROM neighbors
-                WHERE fio_normalized = ? 
+                SELECT n.id, n.fio, n.phone, n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id
+                WHERE n.fio_normalized = ? 
             """
             params = (search_term,)
         else:
             # Поиск по вхождению для длинных запросов
             sql = """
-                SELECT id, fio, phone, car_number, apartment, floor, entrance
-                FROM neighbors
-                WHERE fio_normalized = ?
-                   OR fio_normalized LIKE '%' || ? || '%'
+                SELECT n.id, n.fio, n.phone, n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id
+                WHERE n.fio_normalized = ?
+                   OR n.fio_normalized LIKE '%' || ? || '%'
             """
             params = (search_term, search_term)
 

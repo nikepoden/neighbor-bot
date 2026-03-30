@@ -79,8 +79,17 @@ def format_search_results(neighbors: list) -> str:
 
 def format_search_result(neighbor: dict) -> str:
     """Форматирует результат поиска для отображения (один сосед)."""
+    fio = neighbor.get('fio', '-')
+    telegram_id = neighbor.get('telegram_id')
+    
+    # Если есть telegram_id, делаем имя кликабельной ссылкой
+    if telegram_id:
+        fio_display = f'<a href="tg://user?id={telegram_id}">{fio}</a>'
+    else:
+        fio_display = fio
+    
     return (
-        f"👤 <b>{neighbor.get('fio', '-')}</b>\n"
+        f"👤 <b>{fio_display}</b>\n"
         f"📞 {neighbor.get('phone', '-')}\n"
         f"🏢 кв.{neighbor.get('apartment', '-')} (п.{neighbor.get('entrance', '-')}, эт.{neighbor.get('floor', '-')})\n"
         f"🚗 {neighbor.get('car_number', '-')}"

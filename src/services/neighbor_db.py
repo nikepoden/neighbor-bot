@@ -74,13 +74,19 @@ class NeighborDB:
             return result
 
     async def get_all_neighbors(self) -> List[Dict[str, Any]]:
-        """Get all neighbors for debugging."""
+        """Get all neighbors with telegram_id from allowed_users."""
         self.logger.info("NeighborDB: Запрос всех записей о соседях из базы данных")
         
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
-                "SELECT id, user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance FROM neighbors;"
+                """
+                SELECT n.id, n.user_id, n.fio, n.fio_normalized, n.phone,
+                       n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id;
+                """
             ) as cursor:
                 rows = await cursor.fetchall()
                 self.logger.info(f"NeighborDB: Получено {len(rows)} записей о соседях")
@@ -94,13 +100,20 @@ class NeighborDB:
                 return result
 
     async def get_neighbor_by_user_id(self, user_id: int) -> Optional[Dict[str, Any]]:
-        """Get neighbor by user_id."""
+        """Get neighbor by user_id with telegram_id from allowed_users."""
         self.logger.info(f"NeighborDB: Поиск данных о соседе для user_id {user_id}")
         
         async with aiosqlite.connect(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
-                "SELECT id, user_id, fio, fio_normalized, phone, car_number, apartment, floor, entrance FROM neighbors WHERE user_id = ?;",
+                """
+                SELECT n.id, n.user_id, n.fio, n.fio_normalized, n.phone, 
+                       n.car_number, n.apartment, n.floor, n.entrance,
+                       au.telegram_id
+                FROM neighbors n
+                LEFT JOIN allowed_users au ON n.user_id = au.id
+                WHERE n.user_id = ?;
+                """,
                 (user_id,),
             ) as cursor:
                 row = await cursor.fetchone()
