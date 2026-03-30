@@ -39,16 +39,8 @@ class Database:
             )
             await db.execute(
                 """
-                CREATE TABLE IF NOT EXISTS pending_registrations (
-                    telegram_id INTEGER PRIMARY KEY,
-                    fio TEXT,
-                    fio_normalized TEXT,
-                    phone TEXT,
-                    car_number TEXT,
-                    apartment TEXT,
-                    floor TEXT,
-                    entrance TEXT,
-                    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                CREATE TABLE IF NOT EXISTS blocked_users (
+                    telegram_id INTEGER PRIMARY KEY
                 );
                 """
             )
